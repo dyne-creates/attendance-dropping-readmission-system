@@ -711,18 +711,18 @@
                                                         </div>
                                                     @endif
                                                     <details class="mt-3">
-                                                        <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">Refer student to OSA (Circumstance)</summary>
-                                                        <form method="POST" action="{{ route('faculty.enrollments.drop', $enrollment) }}" class="mt-2 space-y-2" data-confirm="Refer this student to OSA for review of the stated circumstance?">
+                                                        <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">Drop student for a reason</summary>
+                                                        <form method="POST" action="{{ route('faculty.enrollments.drop', $enrollment) }}" class="mt-2 space-y-2" data-confirm="Drop this student for the stated reason?">
                                                             @csrf
                                                             <input type="hidden" name="referral_type" value="circumstance">
                                                             <label class="block font-medium text-gray-700 dark:text-gray-300">
-                                                                Reason for referral (required)
-                                                                <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student should be referred to OSA."></textarea>
+                                                                Reason for dropping (required)
+                                                                <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped."></textarea>
                                                             </label>
                                                             @error('instructor_reason')
                                                                 <p class="text-xs text-rose-600">{{ $message }}</p>
                                                             @enderror
-                                                            <button type="submit" class="font-semibold text-blue-700 underline dark:text-blue-300">Drop and refer to OSA</button>
+                                                            <button type="submit" class="font-semibold text-blue-700 underline dark:text-blue-300">Drop student</button>
                                                         </form>
                                                     </details>
                                                     <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
@@ -1203,20 +1203,20 @@
                                                                 </div>
                                                                 <details class="mt-2">
                                                                     <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">
-                                                                        Refer student to OSA for a circumstance
+                                                                        Drop student for a reason
                                                                     </summary>
-                                                                    <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}" class="mt-2 space-y-2" data-confirm="Refer this student to OSA for review of the stated circumstance?">
+                                                                    <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}" class="mt-2 space-y-2" data-confirm="Drop this student for the stated reason?">
                                                                         @csrf
                                                                         <input type="hidden" name="referral_type" value="circumstance">
                                                                         <label class="block font-medium text-gray-700 dark:text-gray-300">
-                                                                            Reason for referral (required)
-                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student should be referred to OSA."></textarea>
+                                                                            Reason for dropping (required)
+                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped."></textarea>
                                                                         </label>
                                                                         @error('instructor_reason')
                                                                             <p class="text-xs text-rose-600">{{ $message }}</p>
                                                                         @enderror
                                                                         <button type="submit" class="font-semibold text-blue-700 underline dark:text-blue-300">
-                                                                            Drop and refer to OSA
+                                                                            Drop student
                                                                         </button>
                                                                     </form>
                                                                 </details>

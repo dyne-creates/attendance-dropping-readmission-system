@@ -1116,7 +1116,7 @@ class FacultyController extends Controller
             $message = $dropType === DroppingTransaction::TYPE_PERMANENT
                 ? "Student {$enrollment->student->fullName} has been marked for permanent dropping and referred to OSA. OSA may still review a readmission request."
                 : ($dropType === DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL
-                    ? "Student {$enrollment->student->fullName} has been referred to OSA based on the instructor's stated circumstance."
+                    ? "Student {$enrollment->student->fullName} has been dropped from the course. The stated reason has been recorded for OSA."
                     : "Student {$enrollment->student->fullName} has been dropped to OSA for readmission review.");
 
             return back()->with('success', $message);

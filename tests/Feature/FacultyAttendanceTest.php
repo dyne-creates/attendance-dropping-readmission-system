@@ -1036,8 +1036,9 @@ class FacultyAttendanceTest extends TestCase
             ]));
 
             $row = $this->studentRowHtml($response->assertOk()->getContent(), $this->student->student_number);
+            $attendanceAction = $tab === 'meeting' ? 'markStudent(' : 'openCellModal(';
             $this->assertStringContainsString('opacity-60', $row);
-            $this->assertStringNotContainsString('@click=', $row);
+            $this->assertStringNotContainsString($attendanceAction, $row);
         }
 
         $this->createOsaProcessedDrop($this->enrollment, ReadmissionRequest::OUTCOME_NOT_EXCUSED);
@@ -1050,8 +1051,9 @@ class FacultyAttendanceTest extends TestCase
             ]));
 
             $row = $this->studentRowHtml($response->assertOk()->getContent(), $this->student->student_number);
+            $attendanceAction = $tab === 'meeting' ? 'markStudent(' : 'openCellModal(';
             $this->assertStringNotContainsString('opacity-60', $row);
-            $this->assertStringContainsString('@click=', $row);
+            $this->assertStringContainsString($attendanceAction, $row);
         }
     }
 
@@ -1396,7 +1398,10 @@ class FacultyAttendanceTest extends TestCase
     {
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
-            ->assertSee('Refer student to OSA (Circumstance)');
+            ->assertSee('Drop student for a reason')
+            ->assertSee('Reason for dropping (required)')
+            ->assertSee('Explain why this student is being dropped.')
+            ->assertSee('Drop student');
 
         $response = $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [
