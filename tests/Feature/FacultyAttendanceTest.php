@@ -1162,7 +1162,9 @@ class FacultyAttendanceTest extends TestCase
             ->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['is_drop_eligible'] === false);
 
         $response = $this->actingAs($this->facultyUser)
-            ->post(route('faculty.enrollments.drop', $this->enrollment));
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student has not reached the required absence threshold.',
+            ]);
 
         $response->assertRedirect();
         $response->assertSessionHas('error', 'This student can be dropped to OSA after reaching 3.00 accumulated absence hours (the course weekly hours); current total is 2.99 hours.');
@@ -1253,10 +1255,13 @@ class FacultyAttendanceTest extends TestCase
 
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
-            ->assertSee('Drop student to OSA');
+            ->assertSee('Drop student to OSA')
+            ->assertSee('Reason for dropping (required)');
 
         $response = $this->actingAs($this->facultyUser)
-            ->post(route('faculty.enrollments.drop', $this->enrollment));
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student reached the weekly absence threshold.',
+            ]);
 
         $response->assertRedirect();
         $response->assertSessionHas('success');
@@ -1266,6 +1271,7 @@ class FacultyAttendanceTest extends TestCase
             'enrollment_id' => $this->enrollment->enrollment_id,
             'dropped_by' => $this->faculty->faculty_id,
             'drop_type' => DroppingTransaction::TYPE_WEEKLY_HOURS,
+            'instructor_reason' => 'The student reached the weekly absence threshold.',
         ]);
         $this->assertDatabaseHas('notifications', [
             'student_id' => $this->student->student_id,
@@ -1328,7 +1334,9 @@ class FacultyAttendanceTest extends TestCase
             });
 
         $this->actingAs($this->facultyUser)
-            ->post(route('faculty.enrollments.drop', $this->enrollment))
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student reached the weekly absence threshold.',
+            ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
@@ -1364,7 +1372,9 @@ class FacultyAttendanceTest extends TestCase
             ->assertSee('Drop student to OSA');
 
         $response = $this->actingAs($this->facultyUser)
-            ->post(route('faculty.enrollments.drop', $this->enrollment));
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student reached the weekly absence threshold.',
+            ]);
 
         $response->assertRedirect()->assertSessionHas('success');
         $this->assertDatabaseHas('dropping_transactions', [
@@ -1442,6 +1452,27 @@ class FacultyAttendanceTest extends TestCase
         ]);
     }
 
+    public function test_faculty_cannot_drop_at_the_absence_threshold_without_a_reason(): void
+    {
+        AttendanceRecord::create([
+            'enrollment_id' => $this->enrollment->enrollment_id,
+            'recorded_by' => $this->faculty->faculty_id,
+            'session_date' => '2026-10-05',
+            'status' => 'absent',
+            'hours_absent' => 3,
+            'is_out_of_schedule' => false,
+        ]);
+
+        $this->actingAs($this->facultyUser)
+            ->post(route('faculty.enrollments.drop', $this->enrollment))
+            ->assertSessionHasErrors('instructor_reason');
+
+        $this->assertSame('enrolled', $this->enrollment->fresh()->status);
+        $this->assertDatabaseMissing('dropping_transactions', [
+            'enrollment_id' => $this->enrollment->enrollment_id,
+        ]);
+    }
+
     public function test_faculty_cannot_submit_an_overlong_circumstance_referral_reason(): void
     {
         $response = $this->actingAs($this->facultyUser)
@@ -1473,7 +1504,9 @@ class FacultyAttendanceTest extends TestCase
             ->assertSee('Permanent drop to OSA');
 
         $response = $this->actingAs($this->facultyUser)
-            ->post(route('faculty.enrollments.drop', $this->enrollment));
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student reached the permanent absence threshold.',
+            ]);
 
         $response->assertRedirect()
             ->assertSessionHas('success');

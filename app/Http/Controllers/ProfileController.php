@@ -21,6 +21,7 @@ class ProfileController extends Controller
 
         return view('profile.edit', [
             'user' => $request->user(),
+            'student' => $student,
             'guardian' => $guardian,
         ]);
     }

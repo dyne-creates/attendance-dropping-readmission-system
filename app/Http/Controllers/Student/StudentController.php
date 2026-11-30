@@ -21,8 +21,13 @@ class StudentController extends Controller
         $guardian = $guardians->first(
             fn (Guardian $guardian): bool => filled($guardian->email)
         ) ?? $guardians->first();
-        $needsGuardianEmail = $student !== null && ! $guardians->contains(
-            fn (Guardian $guardian): bool => filled($guardian->email)
+        $needsStudentOnboarding = $student !== null && (
+            blank($student->honorifics)
+            || $guardian === null
+            || blank($guardian->full_name)
+            || blank($guardian->relationship)
+            || blank($guardian->email)
+            || blank($guardian->phone_number)
         );
 
         $enrollments = $student === null
@@ -91,7 +96,7 @@ class StudentController extends Controller
             $enrollment->setAttribute('absence_warning', $absenceWarning);
         }
 
-        return view('student.dashboard', compact('enrollments', 'guardian', 'needsGuardianEmail'));
+        return view('student.dashboard', compact('student', 'enrollments', 'guardian', 'needsStudentOnboarding'));
     }
 
     public function storeGuardianEmail(Request $request): RedirectResponse
@@ -140,15 +145,42 @@ class StudentController extends Controller
 
         $validated = $request->validate([
             'honorifics' => ['required', 'in:Mr.,Ms.,Mx.,Other'],
+            'guardian_full_name' => ['required', 'string', 'max:150'],
+            'guardian_relationship' => ['required', 'string', 'max:50'],
+            'guardian_email' => ['required', 'email', 'max:255'],
+            'guardian_phone_number' => ['required', 'string', 'max:20'],
         ]);
 
         $student = $request->user()->student;
         abort_unless($student !== null, 404);
 
-        $student->update(['honorifics' => $validated['honorifics']]);
+        DB::transaction(function () use ($student, $validated): void {
+            $student->update(['honorifics' => $validated['honorifics']]);
+
+            $guardian = $student->guardians()
+                ->where('email', $validated['guardian_email'])
+                ->first() ?? $student->guardians()->orderBy('guardian_id')->first();
+            $guardianData = [
+                'full_name' => $validated['guardian_full_name'],
+                'relationship' => $validated['guardian_relationship'],
+                'email' => $validated['guardian_email'],
+                'phone_number' => $validated['guardian_phone_number'],
+                'is_verified' => false,
+                'verification_method' => null,
+                'verified_at' => null,
+            ];
+
+            if ($guardian === null) {
+                $student->guardians()->create($guardianData);
+
+                return;
+            }
+
+            $guardian->update($guardianData);
+        });
 
         return redirect()->route('student.dashboard')
-            ->with('success', 'Your honorific has been saved.');
+            ->with('success', 'Your honorific and parent or guardian information have been saved.');
     }
 
     public function mail(Request $request): View

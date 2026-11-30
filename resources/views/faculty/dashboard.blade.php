@@ -1196,6 +1196,13 @@
                                                                     <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}"
                                                                           x-bind:data-confirm="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop and refer the student to OSA? OSA may still review readmission.' : 'Drop this student to OSA for readmission review?'">
                                                                         @csrf
+                                                                        <label class="mt-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                                            Reason for dropping (required)
+                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped.">{{ old('instructor_reason') }}</textarea>
+                                                                        </label>
+                                                                        @error('instructor_reason')
+                                                                            <p class="mt-1 text-xs text-rose-600" role="alert">{{ $message }}</p>
+                                                                        @enderror
                                                                         <button type="submit" x-show="!studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="mt-1 font-semibold text-amber-700 underline dark:text-amber-400">
                                                                             Drop student to OSA
                                                                         </button>
@@ -1213,7 +1220,7 @@
                                                                         <input type="hidden" name="referral_type" value="circumstance">
                                                                         <label class="block font-medium text-gray-700 dark:text-gray-300">
                                                                             Reason for dropping (required)
-                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped."></textarea>
+                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped.">{{ old('instructor_reason') }}</textarea>
                                                                         </label>
                                                                         @error('instructor_reason')
                                                                             <p class="text-xs text-rose-600">{{ $message }}</p>

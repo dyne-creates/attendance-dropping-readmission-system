@@ -159,17 +159,6 @@ Route::middleware(['auth', 'staffMiddleware'])->prefix('osa')->name('osa.')->gro
         'previewExcuseDocument',
     ])->name('readmissions.documents.preview');
 
-    // Approve / reject
-    Route::post('/readmissions/{id}/approve', [
-        OsaStaffController::class,
-        'approveReadmission',
-    ])->name('readmissions.approve');
-
-    Route::post('/readmissions/{id}/reject', [
-        OsaStaffController::class,
-        'rejectReadmission',
-    ])->name('readmissions.reject');
-
     Route::post('/readmissions/{id}/not-excused', [
         OsaStaffController::class,
         'notExcusedReadmission',

@@ -342,181 +342,6 @@ class OsaStaffController extends Controller
         ]);
     }
 
-    public function approveReadmission(Request $request, int $id): RedirectResponse
-    {
-        DB::beginTransaction();
-
-        try {
-            $osaStaff = $request->user()->osaStaff()->firstOrCreate();
-
-            $readmission = DB::table('readmission_requests')
-                ->join(
-                    'dropping_transactions',
-                    'readmission_requests.drop_id',
-                    '=',
-                    'dropping_transactions.drop_id'
-                )
-                ->join(
-                    'enrollments',
-                    'dropping_transactions.enrollment_id',
-                    '=',
-                    'enrollments.enrollment_id'
-                )
-                ->join(
-                    'students',
-                    'enrollments.student_id',
-                    '=',
-                    'students.student_id'
-                )
-                ->join(
-                    'users as student_users',
-                    'students.user_id',
-                    '=',
-                    'student_users.user_id'
-                )
-                ->join(
-                    'faculty_members',
-                    'dropping_transactions.dropped_by',
-                    '=',
-                    'faculty_members.faculty_id'
-                )
-                ->join(
-                    'courses',
-                    'enrollments.course_id',
-                    '=',
-                    'courses.course_id'
-                )
-                ->join(
-                    'users as faculty_users',
-                    'faculty_members.user_id',
-                    '=',
-                    'faculty_users.user_id'
-                )
-                ->where(
-                    'readmission_requests.readmission_id',
-                    $id
-                )
-                ->where('readmission_requests.status', 'pending')
-                ->lockForUpdate()
-                ->select(
-                    'readmission_requests.*',
-                    'dropping_transactions.drop_id',
-                    'dropping_transactions.dropped_by',
-                    'enrollments.enrollment_id',
-                    'enrollments.student_id',
-                    'student_users.email as student_email',
-                    'faculty_users.email as faculty_email',
-                    'students.first_name',
-                    'students.last_name',
-                    'courses.subject_code',
-                    'courses.course_name',
-                    'faculty_members.full_name as faculty_name'
-                )
-                ->first();
-
-            if (! $readmission) {
-                DB::rollBack();
-
-                return redirect()
-                    ->route('osa.readmissions')
-                    ->with('error', 'Readmission request not found.');
-            }
-
-            DB::table('readmission_requests')
-                ->where('readmission_id', $id)
-                ->update([
-                    'status' => 'approved',
-                    'outcome' => ReadmissionRequest::OUTCOME_APPROVED,
-                    'processed_by' => $osaStaff->getKey(),
-                    'processed_date' => now()->toDateString(),
-                    'notice_sent_date' => now()->toDateString(),
-                ]);
-
-            DB::table('enrollments')
-                ->where(
-                    'enrollment_id',
-                    $readmission->enrollment_id
-                )
-                ->update([
-                    'status' => 'readmitted',
-                ]);
-
-            DB::table('notifications')->insert([
-                'readmission_id' => $id,
-                'osa_id' => $osaStaff->getKey(),
-                'student_id' => $readmission->student_id,
-                'guardian_id' => null,
-                'notification_type' => 'readmission_approved',
-                'channel' => 'email',
-                'message' => 'Your readmission request has been approved by the OSA.',
-                'sent_at' => now(),
-            ]);
-
-            DB::table('notifications')->insert([
-                'readmission_id' => $id,
-                'osa_id' => $osaStaff->getKey(),
-                'student_id' => null,
-                'guardian_id' => null,
-                'notification_type' => 'student_readmitted',
-                'channel' => 'email',
-                'message' => 'The readmission request of '.
-                    $readmission->first_name.
-                    ' '.
-                    $readmission->last_name.
-                    ' has been approved.',
-                'sent_at' => now(),
-            ]);
-
-            DB::commit();
-
-            try {
-                Mail::to($readmission->student_email)
-                    ->send(new ReadmissionDecisionMail($readmission, 'approved'));
-
-                Mail::to($readmission->faculty_email)
-                    ->send(new ReadmissionDecisionMail($readmission, 'approved', 'faculty'));
-            } catch (\Throwable $exception) {
-                report($exception);
-
-                return redirect()
-                    ->route('osa.readmissions')
-                    ->with('warning', 'The readmission was approved, but one or more email notifications could not be sent.');
-            }
-
-            return redirect()
-                ->route('osa.readmissions')
-                ->with(
-                    'success',
-                    'Readmission approved. Notifications were sent to the student and faculty.'
-                );
-
-        } catch (\Throwable $exception) {
-            if (DB::transactionLevel() > 0) {
-                DB::rollBack();
-            }
-
-            report($exception);
-
-            return redirect()
-                ->back()
-                ->with('error', 'The readmission could not be approved. Please try again.');
-        }
-    }
-
-    public function rejectReadmission(Request $request, int $id): RedirectResponse
-    {
-        $validated = $request->validate([
-            'rejection_reason' => ['required', 'string', 'max:2000'],
-        ]);
-
-        return $this->processNegativeDecision(
-            $request,
-            $id,
-            ReadmissionRequest::OUTCOME_REJECTED,
-            $validated['rejection_reason'],
-        );
-    }
-
     public function notExcusedReadmission(Request $request, int $id): RedirectResponse
     {
         $validated = $request->validate([
@@ -547,7 +372,7 @@ class OsaStaffController extends Controller
     public function excuseReadmission(Request $request, int $id, AttendanceService $attendanceService): RedirectResponse
     {
         $validated = $request->validate([
-            'excused_dates' => ['nullable', 'array'],
+            'excused_dates' => ['nullable', 'array', 'min:1'],
             'excused_dates.*' => ['required', 'date', 'distinct'],
             'reporting_date' => ['nullable', 'date', 'required_without:excused_dates'],
         ]);
@@ -596,14 +421,21 @@ class OsaStaffController extends Controller
                     ]);
                 }
 
+                $filterSelectedDates = static function ($query) use ($selectedDates): void {
+                    $query->where(function ($query) use ($selectedDates): void {
+                        foreach ($selectedDates as $date) {
+                            $query->orWhereDate('session_date', $date);
+                        }
+                    });
+                };
                 $absences = (clone $eligibleAbsences)
-                    ->whereIn('session_date', $selectedDates->all())
+                    ->where($filterSelectedDates)
                     ->lockForUpdate()
                     ->get();
                 $deductedHours = $attendanceService->calculateAbsenceHours($enrollment->course, $absences);
 
                 $eligibleAbsences
-                    ->whereIn('session_date', $selectedDates->all())
+                    ->where($filterSelectedDates)
                     ->update([
                         'status' => 'excused',
                         'hours_absent' => null,

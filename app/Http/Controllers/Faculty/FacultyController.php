@@ -1044,12 +1044,6 @@ class FacultyController extends Controller
      */
     public function dropStudent(Request $request, Enrollment $enrollment): RedirectResponse
     {
-        $validated = $request->validate([
-            'referral_type' => ['nullable', 'in:attendance,circumstance'],
-            'instructor_reason' => ['required_if:referral_type,circumstance', 'nullable', 'string', 'max:1000'],
-        ]);
-        $referralType = $validated['referral_type'] ?? 'attendance';
-
         /** @var FacultyMember $faculty */
         $faculty = $request->user()->facultyMember;
 
@@ -1063,6 +1057,12 @@ class FacultyController extends Controller
         if (! $enrollment->canRecordAttendance()) {
             return back()->with('info', 'This student is already marked as Dropped.');
         }
+
+        $validated = $request->validate([
+            'referral_type' => ['nullable', 'in:attendance,circumstance'],
+            'instructor_reason' => ['required', 'string', 'max:1000'],
+        ]);
+        $referralType = $validated['referral_type'] ?? 'attendance';
 
         $enrollment->loadMissing('course.schedules', 'attendanceRecords');
         $absenceHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
@@ -1082,9 +1082,7 @@ class FacultyController extends Controller
             $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
             default => DroppingTransaction::TYPE_WEEKLY_HOURS,
         };
-        $instructorReason = $referralType === 'circumstance'
-            ? $validated['instructor_reason']
-            : null;
+        $instructorReason = $validated['instructor_reason'];
 
         try {
             DB::transaction(function () use ($enrollment, $faculty, $absenceHours, $dropType, $instructorReason): void {
@@ -1114,10 +1112,10 @@ class FacultyController extends Controller
             });
 
             $message = $dropType === DroppingTransaction::TYPE_PERMANENT
-                ? "Student {$enrollment->student->fullName} has been marked for permanent dropping and referred to OSA. OSA may still review a readmission request."
+                ? "Student {$enrollment->student->fullName} has been marked for permanent dropping and referred to OSA. The stated reason has been recorded for OSA. OSA may still review a readmission request."
                 : ($dropType === DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL
                     ? "Student {$enrollment->student->fullName} has been dropped from the course. The stated reason has been recorded for OSA."
-                    : "Student {$enrollment->student->fullName} has been dropped to OSA for readmission review.");
+                    : "Student {$enrollment->student->fullName} has been dropped to OSA for readmission review. The stated reason has been recorded for OSA.");
 
             return back()->with('success', $message);
         } catch (\Throwable $exception) {

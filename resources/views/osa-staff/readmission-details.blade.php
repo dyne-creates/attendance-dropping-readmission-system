@@ -125,7 +125,7 @@
                     </div>
                     @if ($request->instructor_reason)
                         <div class="sm:col-span-2">
-                            <dt class="text-sm font-medium muted">Instructor's reason for referral</dt>
+                            <dt class="text-sm font-medium muted">Faculty reason for dropping the student</dt>
                             <dd class="mt-1 whitespace-pre-line text-sm">{{ $request->instructor_reason }}</dd>
                         </div>
                     @endif
@@ -367,16 +367,6 @@
                 </div>
 
                 <div class="card-body space-y-5">
-                    <form method="POST" action="{{ route('osa.readmissions.approve', $request->readmission_id) }}"
-                          data-confirm="Are you sure you want to approve this readmission request?">
-                        @csrf
-
-                        <button type="submit"
-                                class="btn btn-success w-full sm:w-auto">
-                            Approve and reactivate
-                        </button>
-                    </form>
-
                     <form method="POST" action="{{ route('osa.readmissions.excuse', $request->readmission_id) }}"
                           class="max-w-2xl space-y-3 rounded-lg border p-4"
                           data-confirm="Excuse the selected absence dates and reactivate the student?">
@@ -409,7 +399,7 @@
                         </button>
                     </form>
 
-                    <form method="POST" action="{{ route('osa.readmissions.reject', $request->readmission_id) }}"
+                    <form method="POST" action="{{ route('osa.readmissions.not-excused', $request->readmission_id) }}"
                           class="max-w-2xl space-y-3">
                         @csrf
                         <div>
@@ -422,12 +412,7 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2">
-                            <button type="submit" formaction="{{ route('osa.readmissions.reject', $request->readmission_id) }}"
-                                    class="btn btn-danger"
-                                    data-confirm="Reject this request for the term? The student will remain inactive and cannot enroll in this course during the term.">
-                                Reject for the term
-                            </button>
-                            <button type="submit" formaction="{{ route('osa.readmissions.not-excused', $request->readmission_id) }}"
+                            <button type="submit"
                                     class="btn btn-secondary"
                                     data-confirm="Mark this request Not excused? The student will remain inactive and this submitted request will remain final.">
                                 Mark Not excused

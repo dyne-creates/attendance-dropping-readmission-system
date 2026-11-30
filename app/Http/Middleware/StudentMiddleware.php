@@ -30,13 +30,22 @@ class StudentMiddleware
             $student !== null
             && $request->user()->policy_accepted_at !== null
             && ! $request->routeIs('student.dashboard', 'student.guardian-email.store', 'student.honorifics.store')
-            && ! $student->guardians()
-                ->whereNotNull('email')
-                ->where('email', '<>', '')
-                ->exists()
+            && (
+                blank($student->honorifics)
+                || ! $student->guardians()
+                    ->whereNotNull('full_name')
+                    ->where('full_name', '<>', '')
+                    ->whereNotNull('relationship')
+                    ->where('relationship', '<>', '')
+                    ->whereNotNull('email')
+                    ->where('email', '<>', '')
+                    ->whereNotNull('phone_number')
+                    ->where('phone_number', '<>', '')
+                    ->exists()
+            )
         ) {
             return redirect()->route('student.dashboard')
-                ->with('info', 'Add a parent or guardian email before continuing.');
+                ->with('info', 'Complete your honorific and parent or guardian information before continuing.');
         }
 
         return $next($request);

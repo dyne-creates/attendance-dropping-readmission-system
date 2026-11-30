@@ -66,6 +66,36 @@ class StudentReadmissionTest extends TestCase
         $response->assertSee(route('student.readmissions.create', $enrollment));
     }
 
+    public function test_student_with_multiple_drops_sees_osa_guidance_and_can_still_submit_readmission(): void
+    {
+        [$user, , $faculty, $enrollment] = $this->createDroppedStudent();
+        DroppingTransaction::create([
+            'enrollment_id' => $enrollment->enrollment_id,
+            'dropped_by' => $faculty->faculty_id,
+            'absence_hours_at_drop' => 6,
+            'sequence_in_cycle' => 2,
+            'drop_date' => '2026-10-10',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('student.readmissions.create', $enrollment))
+            ->assertSee('Please visit the OSA site')
+            ->assertSee('This is drop number 2 from this class.')
+            ->assertSee('Continue to readmission request')
+            ->assertSee(route('student.readmissions.store', $enrollment), false);
+
+        $this->post(route('student.readmissions.store', $enrollment), [
+            'reason_code' => 'tardiness_time',
+        ])
+            ->assertRedirect(route('student.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('readmission_requests', [
+            'drop_id' => $enrollment->droppingTransactions()->latest('drop_id')->firstOrFail()->drop_id,
+            'status' => 'pending',
+        ]);
+    }
+
     public function test_student_dashboard_shows_drop_reasons_history_and_readmission_outcomes(): void
     {
         [$user, , $faculty, $enrollment, $firstDrop] = $this->createDroppedStudent();
@@ -102,7 +132,7 @@ class StudentReadmissionTest extends TestCase
 
         $response->assertSee('Drop history');
         $response->assertSee('Total drops: 2');
-        $response->assertSee('Faculty referral reason');
+        $response->assertSee('Faculty reason for drop');
         $response->assertSee('The student needs additional academic support.');
         $response->assertSee('Absence hours reached the permanent-drop threshold.');
         $response->assertSee('2 total drops');
@@ -144,6 +174,10 @@ class StudentReadmissionTest extends TestCase
         $response->assertSee('Acknowledged on');
         $response->assertSee('Instructor referral to OSA');
         $response->assertSee('The student needs OSA support for a personal circumstance.');
+        $response->assertSee('Excuse dates and reactivate');
+        $response->assertSee('Mark Not excused');
+        $response->assertDontSee('Approve and reactivate');
+        $response->assertDontSee('Reject for the term');
     }
 
     public function test_osa_can_review_readmission_for_a_permanent_drop_case(): void
@@ -172,14 +206,16 @@ class StudentReadmissionTest extends TestCase
         Mail::fake();
 
         $this->actingAs($osaUser)
-            ->post(route('osa.readmissions.approve', $readmission->readmission_id))
+            ->post(route('osa.readmissions.excuse', $readmission->readmission_id), [
+                'reporting_date' => '2026-10-11',
+            ])
             ->assertRedirect(route('osa.readmissions'));
 
         Mail::assertSent(ReadmissionDecisionMail::class, [$studentUser->email, $facultyUser->email]);
         $this->assertDatabaseHas('readmission_requests', [
             'readmission_id' => $readmission->readmission_id,
             'status' => 'approved',
-            'outcome' => ReadmissionRequest::OUTCOME_APPROVED,
+            'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
         ]);
         $this->assertDatabaseHas('enrollments', [
             'enrollment_id' => $drop->enrollment_id,
@@ -187,7 +223,7 @@ class StudentReadmissionTest extends TestCase
         ]);
         $this->assertDatabaseHas('notifications', [
             'readmission_id' => $readmission->readmission_id,
-            'notification_type' => 'readmission_approved',
+            'notification_type' => 'readmission_excused',
         ]);
 
         $this->actingAs($osaUser)
@@ -471,13 +507,10 @@ class StudentReadmissionTest extends TestCase
             'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
-
         Mail::fake();
         $this->actingAs($osaUser)
             ->post(route('osa.readmissions.excuse', $readmission->readmission_id), [
-                'duration' => 'multiple',
-                'excused_from' => '2026-10-05',
-                'excused_through' => '2026-10-06',
+                'excused_dates' => ['2026-10-05'],
             ])
             ->assertRedirect(route('osa.readmissions'))
             ->assertSessionHas('success');
@@ -488,7 +521,8 @@ class StudentReadmissionTest extends TestCase
             'status' => 'approved',
             'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
             'excused_from' => '2026-10-05',
-            'excused_through' => '2026-10-06',
+            'excused_through' => '2026-10-05',
+            'excused_dates' => '["2026-10-05"]',
             'excused_hours_deducted' => 2.5,
         ]);
         $this->assertDatabaseHas('attendance_records', [
@@ -545,9 +579,10 @@ class StudentReadmissionTest extends TestCase
             ->assertSee('value="2026-10-10"', false);
     }
 
-    public function test_osa_cannot_excuse_a_reversed_date_range(): void
+    public function test_osa_cannot_excuse_an_absence_outside_the_current_drop_cycle(): void
     {
-        [, , , , $drop] = $this->createDroppedStudent();
+        [, , $faculty, $enrollment, $drop] = $this->createDroppedStudent();
+        $this->createAbsence($enrollment, $faculty, '2026-10-05', null);
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
@@ -557,10 +592,9 @@ class StudentReadmissionTest extends TestCase
         $this->actingAs(User::factory()->osaStaff()->create())
             ->from(route('osa.readmissions.show', $readmission->readmission_id))
             ->post(route('osa.readmissions.excuse', $readmission->readmission_id), [
-                'excused_from' => '2026-10-07',
-                'excused_through' => '2026-10-05',
+                'excused_dates' => ['2026-10-07'],
             ])
-            ->assertSessionHasErrors('excused_through');
+            ->assertSessionHasErrors('excused_dates');
 
         $this->assertDatabaseHas('readmission_requests', [
             'readmission_id' => $readmission->readmission_id,
@@ -573,9 +607,10 @@ class StudentReadmissionTest extends TestCase
         ]);
     }
 
-    public function test_osa_single_day_excuse_requires_matching_start_and_end_dates(): void
+    public function test_osa_can_excuse_one_selected_absence_date(): void
     {
-        [, , , , $drop] = $this->createDroppedStudent();
+        [, , $faculty, $enrollment, $drop] = $this->createDroppedStudent();
+        $absence = $this->createAbsence($enrollment, $faculty, '2026-10-05', null);
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
@@ -585,22 +620,29 @@ class StudentReadmissionTest extends TestCase
         $this->actingAs(User::factory()->osaStaff()->create())
             ->from(route('osa.readmissions.show', $readmission->readmission_id))
             ->post(route('osa.readmissions.excuse', $readmission->readmission_id), [
-                'duration' => 'single',
-                'excused_from' => '2026-10-05',
-                'excused_through' => '2026-10-06',
+                'excused_dates' => ['2026-10-05'],
             ])
-            ->assertSessionHasErrors('excused_through');
+            ->assertRedirect(route('osa.readmissions'))
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('readmission_requests', [
             'readmission_id' => $readmission->readmission_id,
-            'status' => 'pending',
-            'outcome' => null,
+            'status' => 'approved',
+            'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
+            'excused_from' => '2026-10-05',
+            'excused_through' => '2026-10-05',
+        ]);
+        $this->assertDatabaseHas('attendance_records', [
+            'attendance_id' => $absence->attendance_id,
+            'status' => 'excused',
         ]);
     }
 
-    public function test_osa_multiple_day_excuse_requires_at_least_two_dates(): void
+    public function test_osa_can_excuse_multiple_selected_absence_dates(): void
     {
-        [, , , , $drop] = $this->createDroppedStudent();
+        [, , $faculty, $enrollment, $drop] = $this->createDroppedStudent();
+        $firstAbsence = $this->createAbsence($enrollment, $faculty, '2026-10-05', null);
+        $secondAbsence = $this->createAbsence($enrollment, $faculty, '2026-10-07', null);
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
@@ -610,20 +652,29 @@ class StudentReadmissionTest extends TestCase
         $this->actingAs(User::factory()->osaStaff()->create())
             ->from(route('osa.readmissions.show', $readmission->readmission_id))
             ->post(route('osa.readmissions.excuse', $readmission->readmission_id), [
-                'duration' => 'multiple',
-                'excused_from' => '2026-10-05',
-                'excused_through' => '2026-10-05',
+                'excused_dates' => ['2026-10-05', '2026-10-07'],
             ])
-            ->assertSessionHasErrors('excused_through');
+            ->assertRedirect(route('osa.readmissions'))
+            ->assertSessionHas('success');
 
         $this->assertDatabaseHas('readmission_requests', [
             'readmission_id' => $readmission->readmission_id,
-            'status' => 'pending',
-            'outcome' => null,
+            'status' => 'approved',
+            'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
+            'excused_from' => '2026-10-05',
+            'excused_through' => '2026-10-07',
+        ]);
+        $this->assertDatabaseHas('attendance_records', [
+            'attendance_id' => $firstAbsence->attendance_id,
+            'status' => 'excused',
+        ]);
+        $this->assertDatabaseHas('attendance_records', [
+            'attendance_id' => $secondAbsence->attendance_id,
+            'status' => 'excused',
         ]);
     }
 
-    public function test_osa_rejection_reason_is_saved_and_shown_to_the_student(): void
+    public function test_osa_not_excused_reason_is_saved_and_shown_to_the_student(): void
     {
         [$user, , $faculty, $enrollment, $drop] = $this->createDroppedStudent();
         $facultyUser = User::query()->findOrFail($faculty->user_id);
@@ -637,7 +688,7 @@ class StudentReadmissionTest extends TestCase
 
         Mail::fake();
         $this->actingAs($osaUser)
-            ->post(route('osa.readmissions.reject', $readmission->readmission_id), [
+            ->post(route('osa.readmissions.not-excused', $readmission->readmission_id), [
                 'rejection_reason' => $reason,
             ])
             ->assertRedirect(route('osa.readmissions'));
@@ -646,13 +697,13 @@ class StudentReadmissionTest extends TestCase
         $this->assertDatabaseHas('readmission_requests', [
             'readmission_id' => $readmission->readmission_id,
             'status' => 'rejected',
-            'outcome' => ReadmissionRequest::OUTCOME_REJECTED,
+            'outcome' => ReadmissionRequest::OUTCOME_NOT_EXCUSED,
             'rejection_reason' => $reason,
         ]);
         $this->assertDatabaseHas('notifications', [
             'readmission_id' => $readmission->readmission_id,
-            'notification_type' => 'readmission_rejected',
-            'message' => 'Your readmission request has been rejected. OSA feedback: '.$reason,
+            'notification_type' => 'readmission_not_excused',
+            'message' => 'Your readmission request was not excused. OSA feedback: '.$reason,
         ]);
 
         $this->actingAs($osaUser)
@@ -661,14 +712,16 @@ class StudentReadmissionTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('student.dashboard'))
-            ->assertSee($reason);
+            ->assertSee($reason)
+            ->assertSee('OSA marked this attempt not excused. Contact OSA for guidance.')
+            ->assertDontSee('Submit another attempt');
         $this->actingAs($user)
             ->get(route('student.readmissions.create', $enrollment))
             ->assertRedirect(route('student.dashboard'))
             ->assertSessionHas('info');
     }
 
-    public function test_osa_cannot_reject_a_request_without_feedback(): void
+    public function test_osa_cannot_mark_a_request_not_excused_without_feedback(): void
     {
         [, , , , $drop] = $this->createDroppedStudent();
         $readmission = ReadmissionRequest::create([
@@ -680,7 +733,7 @@ class StudentReadmissionTest extends TestCase
 
         $this->actingAs($osaUser)
             ->from(route('osa.readmissions.show', $readmission->readmission_id))
-            ->post(route('osa.readmissions.reject', $readmission->readmission_id), [])
+            ->post(route('osa.readmissions.not-excused', $readmission->readmission_id), [])
             ->assertSessionHasErrors('rejection_reason');
 
         $this->assertDatabaseHas('readmission_requests', [

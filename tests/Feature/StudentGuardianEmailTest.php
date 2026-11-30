@@ -19,15 +19,15 @@ class StudentGuardianEmailTest extends TestCase
         $this->actingAs($user)
             ->get(route('student.dashboard'))
             ->assertSee('Attendance and readmission policy')
-            ->assertDontSee('Add a parent or guardian email');
+            ->assertDontSee('Complete your student profile');
 
         $user->forceFill(['policy_accepted_at' => now()])->save();
 
         $this->actingAs($user)
             ->get(route('student.dashboard'))
-            ->assertSee('Add a parent or guardian email')
-            ->assertSee(route('student.guardian-email.store'), false)
-            ->assertSee('confirm your relationship.');
+            ->assertSee('Complete your student profile')
+            ->assertSee('Parent / guardian name')
+            ->assertSee('Contact number');
     }
 
     public function test_student_can_save_guardian_email_without_inventing_other_details(): void

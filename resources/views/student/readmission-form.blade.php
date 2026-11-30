@@ -8,6 +8,31 @@
     <div class="page space-y-6">
         <x-flash-messages />
 
+        @if ($dropCount >= 2)
+            <div x-data="{ showOsaNotice: true }" x-show="showOsaNotice" x-cloak
+                 class="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-gray-950/70 p-4"
+                 role="presentation">
+                <section class="modal-panel relative w-full max-w-lg p-6 shadow-2xl"
+                         role="dialog" aria-modal="true" aria-labelledby="multiple-drop-notice-heading">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">OSA guidance</p>
+                            <h2 id="multiple-drop-notice-heading" class="mt-1 text-xl font-semibold">Please visit the OSA site</h2>
+                            <p class="muted mt-2 text-sm">
+                                This is drop number {{ $dropCount }} from this class.
+                                Please visit the OSA site for guidance. You can still submit your readmission request below.
+                            </p>
+                        </div>
+                        <div class="flex justify-end">
+                            <button type="button" class="btn btn-primary" @click="showOsaNotice = false">
+                                Continue to readmission request
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        @endif
+
         @if ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
             <div class="alert alert-danger" role="status">
                 This is recorded as a permanent-drop case because absences reached 20% of the subject's semester hours.

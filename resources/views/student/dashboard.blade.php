@@ -28,8 +28,8 @@
 
         <x-flash-messages />
 
-        @if ($needsGuardianEmail && auth()->user()->policy_accepted_at)
-            @include('components.student-guardian-email-modal')
+        @if ($needsStudentOnboarding && auth()->user()->policy_accepted_at)
+            @include('components.student-onboarding-modal', ['guardian' => $guardian, 'student' => $student])
         @endif
 
         @forelse ($groups as $term => $items)
@@ -100,6 +100,9 @@
                                                         {{ ucfirst(str_replace('_', ' ', $enrollment->latest_drop->readmissionRequest->outcome ?? $enrollment->latest_drop->readmissionRequest->status)) }}
                                                     </span>
                                                     @if ($enrollment->latest_drop->readmissionRequest->status === 'rejected'
+                                                        && $enrollment->latest_drop->readmissionRequest->outcome === \App\Models\ReadmissionRequest::OUTCOME_NOT_EXCUSED)
+                                                        <span class="muted text-xs">OSA marked this attempt not excused. Contact OSA for guidance.</span>
+                                                    @elseif ($enrollment->latest_drop->readmissionRequest->status === 'rejected'
                                                         && $enrollment->latest_drop->readmissionRequest->outcome !== \App\Models\ReadmissionRequest::OUTCOME_REJECTED)
                                                         <a href="{{ route('student.readmissions.create', $enrollment) }}"
                                                            class="btn btn-primary btn-sm shrink-0">
@@ -126,7 +129,7 @@
                                             </p>
                                             @if ($enrollment->latest_drop?->instructor_reason)
                                                 <p class="muted mt-1 whitespace-pre-line text-sm">
-                                                    <span class="font-medium">Faculty referral reason:</span>
+                                                    <span class="font-medium">Faculty reason for drop:</span>
                                                     {{ $enrollment->latest_drop->instructor_reason }}
                                                 </p>
                                             @endif
@@ -266,7 +269,7 @@
                                                     </div>
                                                     @if ($drop->instructor_reason)
                                                         <div class="sm:col-span-2">
-                                                            <dt class="field-label">Faculty referral reason</dt>
+                                                            <dt class="field-label">Faculty reason for drop</dt>
                                                             <dd class="mt-1 whitespace-pre-line">{{ $drop->instructor_reason }}</dd>
                                                         </div>
                                                     @endif
