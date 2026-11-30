@@ -131,6 +131,26 @@ class StudentController extends Controller
         }
     }
 
+    public function storeHonorifics(Request $request): RedirectResponse
+    {
+        if ($request->user()->policy_accepted_at === null) {
+            return redirect()->route('student.dashboard')
+                ->with('error', 'Accept the attendance and readmission policy before continuing.');
+        }
+
+        $validated = $request->validate([
+            'honorifics' => ['required', 'in:Mr.,Ms.,Mx.,Other'],
+        ]);
+
+        $student = $request->user()->student;
+        abort_unless($student !== null, 404);
+
+        $student->update(['honorifics' => $validated['honorifics']]);
+
+        return redirect()->route('student.dashboard')
+            ->with('success', 'Your honorific has been saved.');
+    }
+
     public function mail(Request $request): View
     {
         $student = $request->user()->student;

@@ -29,7 +29,7 @@ class StudentMiddleware
         if (
             $student !== null
             && $request->user()->policy_accepted_at !== null
-            && ! $request->routeIs('student.dashboard', 'student.guardian-email.store')
+            && ! $request->routeIs('student.dashboard', 'student.guardian-email.store', 'student.honorifics.store')
             && ! $student->guardians()
                 ->whereNotNull('email')
                 ->where('email', '<>', '')

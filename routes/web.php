@@ -40,6 +40,10 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         ->middleware('studentMiddleware')
         ->name('student.guardian-email.store');
 
+    Route::post('/student/honorifics', [StudentController::class, 'storeHonorifics'])
+        ->middleware('studentMiddleware')
+        ->name('student.honorifics.store');
+
     Route::get('/student/mail', [StudentController::class, 'mail'])
         ->middleware('studentMiddleware')
         ->name('student.mail');

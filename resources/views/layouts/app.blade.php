@@ -48,6 +48,41 @@
 
         @if (! $user->policy_accepted_at)
             @include('components.policy-agreement-modal')
+        @elseif ($user->role === 'student' && $user->student !== null && $user->student->honorifics === null)
+            <div class="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-gray-950/70 p-4"
+                 role="presentation">
+                <section class="modal-panel relative w-full max-w-lg p-6 shadow-2xl"
+                         role="dialog" aria-modal="true" aria-labelledby="student-honorific-heading">
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">One more step</p>
+                            <h2 id="student-honorific-heading" class="mt-1 text-xl font-semibold">Choose your honorific</h2>
+                            <p class="muted mt-2 text-sm">Select the honorific you would like displayed with your name.</p>
+                        </div>
+
+                        <form method="POST" action="{{ route('student.honorifics.store') }}" class="space-y-4">
+                            @csrf
+                            <div>
+                                <label for="student-honorifics" class="field-label">Honorific</label>
+                                <select id="student-honorifics" name="honorifics" required class="field mt-1">
+                                    <option value="">Select an honorific</option>
+                                    @foreach (['Mr.', 'Ms.', 'Mx.', 'Other'] as $honorific)
+                                        <option value="{{ $honorific }}" @selected(old('honorifics') === $honorific)>
+                                            {{ $honorific }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('honorifics')
+                                    <p class="mt-1 text-sm text-rose-600" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" class="btn btn-primary">Save honorific and continue</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
         @endif
 
         <div x-data="appDialogs" @app-dialog.window="openAppDialog($event.detail)">
