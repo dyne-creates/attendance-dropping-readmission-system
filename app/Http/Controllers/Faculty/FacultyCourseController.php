@@ -11,10 +11,12 @@ use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\SubjectClassListImportService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -132,36 +134,91 @@ class FacultyCourseController extends Controller
 
     public function importClassList(Request $request, SubjectClassListImportService $importService): RedirectResponse
     {
-        $file = $request->file('file');
-        if ($file instanceof UploadedFile && ! $file->isValid()) {
-            $message = match ($file->getError()) {
-                UPLOAD_ERR_INI_SIZE => 'The file exceeds the server upload limit. Choose a smaller file or increase upload_max_filesize and restart PHP.',
-                UPLOAD_ERR_FORM_SIZE => 'The file exceeds the maximum size allowed by this form.',
-                UPLOAD_ERR_PARTIAL => 'The file upload was interrupted. Please select it again and retry.',
-                UPLOAD_ERR_NO_TMP_DIR => 'The server is missing its temporary upload folder. Please contact the administrator.',
-                UPLOAD_ERR_CANT_WRITE => 'The server could not save the uploaded file. Please contact the administrator.',
-                UPLOAD_ERR_EXTENSION => 'A server extension stopped the file upload. Please contact the administrator.',
-                default => 'The file could not be uploaded. Please select it again and retry.',
-            };
-
-            return back()
-                ->withErrors(['file' => $message])
-                ->withInput($request->except('file'));
-        }
-
-        $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx', 'extensions:xlsx', 'max:5120'],
+        $request->validate([
+            'files' => ['required', 'array', 'min:1', 'max:10'],
         ]);
 
-        try {
-            $classList = $importService->parse($validated['file']);
-        } catch (\InvalidArgumentException $exception) {
-            return back()
-                ->withErrors(['file' => $exception->getMessage()])
-                ->withInput();
+        /** @var array<int, UploadedFile> $files */
+        $files = $request->file('files', []);
+        $faculty = $request->user()->facultyMember;
+        $successMessages = [];
+        $errors = [];
+
+        foreach ($files as $index => $file) {
+            $field = 'files.'.$index;
+            $filename = $file instanceof UploadedFile
+                ? $file->getClientOriginalName()
+                : 'Class list '.($index + 1);
+
+            if (! $file instanceof UploadedFile) {
+                $errors[$field] = ["{$filename}: Select a valid .xlsx class list."];
+
+                continue;
+            }
+
+            if (! $file->isValid()) {
+                $errors[$field] = ["{$filename}: ".$this->uploadErrorMessage($file)];
+
+                continue;
+            }
+
+            $validator = Validator::make(['file' => $file], [
+                'file' => ['required', 'file', 'mimes:xlsx', 'extensions:xlsx', 'max:5120'],
+            ]);
+
+            if ($validator->fails()) {
+                $errors[$field] = array_map(
+                    fn (string $message): string => "{$filename}: {$message}",
+                    $validator->errors()->all(),
+                );
+
+                continue;
+            }
+
+            try {
+                $classList = $importService->parse($file);
+                $successMessages[] = $this->importParsedClassList($classList, $faculty);
+            } catch (\InvalidArgumentException $exception) {
+                $errors[$field] = ["{$filename}: {$exception->getMessage()}"];
+            } catch (ValidationException $exception) {
+                $errors[$field] = array_map(
+                    fn (string $message): string => "{$filename}: {$message}",
+                    collect($exception->errors())->flatten()->all(),
+                );
+            }
         }
 
-        $faculty = $request->user()->facultyMember;
+        $response = $successMessages !== []
+            ? redirect()->route('faculty.subjects')
+            : back();
+
+        if ($successMessages !== []) {
+            $response->with('success', implode(' ', $successMessages));
+        }
+
+        if ($errors !== []) {
+            $response->withErrors($errors);
+        }
+
+        return $response;
+    }
+
+    /**
+     * @param  array{
+     *     course_name: string,
+     *     subject_code: string,
+     *     section: string,
+     *     school_year_label: string,
+     *     semester: string,
+     *     department: string,
+     *     hours_per_week: int,
+     *     total_semester_hours: int,
+     *     schedules: array<int, array{day_of_week: string, start_time: string, end_time: string, room: string}>,
+     *     students: array<int, array{student_number: string, first_name: string, last_name: string, program: string, year_level: int, email: string, row: int}>
+     * }  $classList
+     */
+    private function importParsedClassList(array $classList, FacultyMember $faculty): string
+    {
         $this->assertNoDuplicateScheduleInputs($classList['schedules']);
         $this->assertNoRoomScheduleConflicts($classList['schedules']);
 
@@ -196,7 +253,7 @@ class FacultyCourseController extends Controller
 
         $schoolYearDates = $this->schoolYearDates($classList['school_year_label'], $classList['semester']);
 
-        $course = DB::transaction(function () use ($classList, $faculty, $schoolYearDates, $studentsByNumber, $usersByEmail): Course {
+        DB::transaction(function () use ($classList, $faculty, $schoolYearDates, $studentsByNumber, $usersByEmail): void {
             $schoolYear = SchoolYear::firstOrCreate(
                 [
                     'year_label' => $classList['school_year_label'],
@@ -280,12 +337,22 @@ class FacultyCourseController extends Controller
                     'cycle_number' => 1,
                 ]);
             }
-
-            return $course;
         });
 
-        return redirect()->route('faculty.subjects')
-            ->with('success', "Imported {$classList['subject_code']} with ".count($classList['students']).' students.');
+        return "Imported {$classList['subject_code']} with ".count($classList['students']).' students.';
+    }
+
+    private function uploadErrorMessage(UploadedFile $file): string
+    {
+        return match ($file->getError()) {
+            UPLOAD_ERR_INI_SIZE => 'The file exceeds the server upload limit. Choose a smaller file or increase upload_max_filesize and restart PHP.',
+            UPLOAD_ERR_FORM_SIZE => 'The file exceeds the maximum size allowed by this form.',
+            UPLOAD_ERR_PARTIAL => 'The file upload was interrupted. Please select it again and retry.',
+            UPLOAD_ERR_NO_TMP_DIR => 'The server is missing its temporary upload folder. Please contact the administrator.',
+            UPLOAD_ERR_CANT_WRITE => 'The server could not save the uploaded file. Please contact the administrator.',
+            UPLOAD_ERR_EXTENSION => 'A server extension stopped the file upload. Please contact the administrator.',
+            default => 'The file could not be uploaded. Please select it again and retry.',
+        };
     }
 
     /**
@@ -476,7 +543,7 @@ class FacultyCourseController extends Controller
 
             return redirect()->route('faculty.subjects')
                 ->with('success', "Subject '{$course->subject_code}' was deleted successfully.");
-        } catch (\Illuminate\Database\QueryException $exception) {
+        } catch (QueryException $exception) {
             report($exception);
 
             return redirect()

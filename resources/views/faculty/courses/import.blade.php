@@ -57,12 +57,12 @@
                   class="card p-5 sm:p-6 space-y-4">
                 @csrf
                 <div>
-                    <label for="class-list-file" class="field-label">Blackboard class list (.xlsx)</label>
-                    <input id="class-list-file" name="file" type="file" accept=".xlsx"
+                    <label for="class-list-file" class="field-label">Blackboard class lists (.xlsx)</label>
+                    <input id="class-list-file" name="files[]" type="file" accept=".xlsx" multiple
                            required class="field mt-1">
-                    @error('file')
-                        <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
-                    @enderror
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Select up to 10 workbooks. Valid class lists will import even if another file fails.
+                    </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">

@@ -16,16 +16,16 @@
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8"
-         x-data="{ showClassListImport: @js($errors->has('file')) }"
+         x-data="{ showClassListImport: @js($errors->any()) }"
          @open-class-list-import.window="showClassListImport = true"
          @keydown.escape.window="showClassListImport = false">
         <x-flash-messages />
 
-        @if ($errors->has('file'))
+        @if ($errors->any())
             <div class="alert alert-warning" role="alert">
                 <p class="font-semibold">The class list could not be imported:</p>
                 <ul class="mt-1 list-inside list-disc text-xs font-normal">
-                    @foreach ($errors->get('file') as $error)
+                    @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
@@ -121,7 +121,7 @@
                 <div class="card-header flex items-start justify-between gap-4">
                     <div>
                         <h2 id="class-list-import-heading" class="font-semibold">Import subject class list</h2>
-                        <p class="muted mt-1 text-sm">Upload a Blackboard class list workbook (.xlsx).</p>
+                        <p class="muted mt-1 text-sm">Select up to 10 Blackboard class list workbooks (.xlsx).</p>
                     </div>
                     <button type="button" class="btn btn-ghost btn-sm" aria-label="Close dialog"
                             @click="showClassListImport = false">&times;</button>
@@ -147,12 +147,9 @@
                     </div>
 
                     <div>
-                        <label for="class-list-file" class="field-label">Blackboard class list (.xlsx)</label>
-                        <input id="class-list-file" name="file" type="file" accept=".xlsx"
+                        <label for="class-list-file" class="field-label">Blackboard class lists (.xlsx)</label>
+                        <input id="class-list-file" name="files[]" type="file" accept=".xlsx" multiple
                                required class="field mt-1">
-                        @error('file')
-                            <p class="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
-                        @enderror
                     </div>
 
                     <div class="flex justify-end gap-2">

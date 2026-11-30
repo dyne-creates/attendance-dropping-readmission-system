@@ -29,13 +29,13 @@ class FacultyCourseImportTest extends TestCase
             $response = $this->actingAs($facultyUser)
                 ->followingRedirects()
                 ->post(route('faculty.courses.import.store'), [
-                    'file' => new UploadedFile(
+                    'files' => [new UploadedFile(
                         $workbookPath,
                         'class-list.xlsx',
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         UPLOAD_ERR_OK,
                         true,
-                    ),
+                    )],
                 ]);
 
             $course = Course::where('subject_code', 'AGLDEV1')->firstOrFail();
@@ -94,17 +94,17 @@ class FacultyCourseImportTest extends TestCase
             $response = $this->actingAs($facultyUser)
                 ->from(route('faculty.courses.import'))
                 ->post(route('faculty.courses.import.store'), [
-                    'file' => new UploadedFile(
+                    'files' => [new UploadedFile(
                         $workbookPath,
                         'class-list.xlsx',
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         UPLOAD_ERR_OK,
                         true,
-                    ),
+                    )],
                 ]);
 
             $response->assertRedirect(route('faculty.courses.import'));
-            $response->assertSessionHasErrors('file');
+            $response->assertSessionHasErrors('files.0');
             $this->assertDatabaseMissing('courses', ['subject_code' => 'AGLDEV1']);
             $this->assertDatabaseCount('students', 0);
             $this->assertDatabaseCount('school_years', 0);
@@ -136,7 +136,67 @@ class FacultyCourseImportTest extends TestCase
             ->assertSee('@open-class-list-import.window="showClassListImport = true"', false)
             ->assertSee('x-data="{ showClassListImport: false }"', false)
             ->assertSee(route('faculty.courses.import.store'))
-            ->assertSee('class-list-file');
+            ->assertSee('class-list-file')
+            ->assertSee('name="files[]"', false)
+            ->assertSee('multiple', false);
+    }
+
+    public function test_faculty_can_import_multiple_class_lists_and_successful_files_are_kept_when_one_fails(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $firstWorkbookPath = $this->createClassListWorkbook([
+            ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+        ]);
+        $secondWorkbookPath = $this->createClassListWorkbook([
+            ['20255023', 'GUZMAN, RHUZL LEM-EW', 'BSIT-SD', 'First Year', '20255023@s.ubaguio.edu'],
+        ], 'NET101', 'NETWORKING', 'NET1-SD', 'Schedule: M 2:00 PM-5:00 PM (F112), F 2:00 PM-4:00 PM (VC 02)');
+        $conflictingWorkbookPath = $this->createClassListWorkbook([
+            ['20255024', 'SAMPLE, STUDENT', 'BSIT-SD', 'First Year', $facultyUser->email],
+        ], 'MATH201', 'MATHEMATICS', 'MATH1-SD', 'Schedule: M 2:00 PM-5:00 PM (F113), F 2:00 PM-4:00 PM (VC 03)');
+
+        try {
+            $response = $this->actingAs($facultyUser)
+                ->followingRedirects()
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [
+                        new UploadedFile(
+                            $firstWorkbookPath,
+                            'class-list-one.xlsx',
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                            UPLOAD_ERR_OK,
+                            true,
+                        ),
+                        new UploadedFile(
+                            $secondWorkbookPath,
+                            'class-list-two.xlsx',
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                            UPLOAD_ERR_OK,
+                            true,
+                        ),
+                        new UploadedFile(
+                            $conflictingWorkbookPath,
+                            'class-list-conflict.xlsx',
+                            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                            UPLOAD_ERR_OK,
+                            true,
+                        ),
+                    ],
+                ]);
+
+            $response->assertSee('Imported AGLDEV1 with 1 students.')
+                ->assertSee('Imported NET101 with 1 students.')
+                ->assertSee('class-list-conflict.xlsx: The email '.$facultyUser->email);
+
+            $this->assertDatabaseCount('courses', 2);
+            $this->assertDatabaseCount('students', 2);
+            $this->assertDatabaseMissing('courses', ['subject_code' => 'MATH201']);
+        } finally {
+            foreach ([$firstWorkbookPath, $secondWorkbookPath, $conflictingWorkbookPath] as $workbookPath) {
+                if (file_exists($workbookPath)) {
+                    unlink($workbookPath);
+                }
+            }
+        }
     }
 
     public function test_class_list_import_error_reopens_the_modal_on_subjects_page(): void
@@ -151,13 +211,13 @@ class FacultyCourseImportTest extends TestCase
                 ->from(route('faculty.subjects'))
                 ->followingRedirects()
                 ->post(route('faculty.courses.import.store'), [
-                    'file' => new UploadedFile(
+                    'files' => [new UploadedFile(
                         $workbookPath,
                         'class-list.xlsx',
                         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                         UPLOAD_ERR_OK,
                         true,
-                    ),
+                    )],
                 ])
                 ->assertSee('showClassListImport: true', false)
                 ->assertSee('class-list-file')
@@ -186,11 +246,11 @@ class FacultyCourseImportTest extends TestCase
             $response = $this->actingAs($facultyUser)
                 ->from(route('faculty.courses.import'))
                 ->post(route('faculty.courses.import.store'), [
-                    'file' => $failedUpload,
+                    'files' => [$failedUpload],
                 ]);
 
             $response->assertSessionHasErrors([
-                'file' => 'The file exceeds the server upload limit. Choose a smaller file or increase upload_max_filesize and restart PHP.',
+                'files.0' => 'class-list.xlsx: The file exceeds the server upload limit. Choose a smaller file or increase upload_max_filesize and restart PHP.',
             ]);
             $this->assertDatabaseCount('courses', 0);
         } finally {
@@ -217,8 +277,13 @@ class FacultyCourseImportTest extends TestCase
     /**
      * @param  array<int, array{0: string, 1: string, 2: string, 3: string, 4: string}>  $students
      */
-    private function createClassListWorkbook(array $students): string
-    {
+    private function createClassListWorkbook(
+        array $students,
+        string $subjectCode = 'AGLDEV1',
+        string $courseName = 'AGILE DEVELOPMENT',
+        string $section = 'IDB1-SD',
+        string $schedule = 'Schedule: M 2:00 PM-5:00 PM (F111), F 2:00 PM-4:00 PM (VC 01)',
+    ): string {
         $path = tempnam(sys_get_temp_dir(), 'class-list-');
         $archive = new \ZipArchive;
         $archive->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
@@ -228,7 +293,7 @@ class FacultyCourseImportTest extends TestCase
         $archive->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
 
         $rows = [
-            '<row r="5">'.$this->inlineCell('B5', 'SUBJECT CLASS LISTSCHOOL OF INFORMATION TECHNOLOGYFirst Semester, 2026 - 2027Section : 2 - IDB1-SDSubject: AGLDEV1 (AGILE DEVELOPMENT)Schedule: M 2:00 PM-5:00 PM (F111), F 2:00 PM-4:00 PM (VC 01)Total:8').'</row>',
+            '<row r="5">'.$this->inlineCell('B5', 'SUBJECT CLASS LISTSCHOOL OF INFORMATION TECHNOLOGYFirst Semester, 2026 - 2027Section : 2 - '.$section.'Subject: '.$subjectCode.' ('.$courseName.')'.$schedule.'Total:8').'</row>',
             '<row r="6">'.$this->inlineCell('B6', 'MALES').$this->inlineCell('D6', 'STUDENT NAME').$this->inlineCell('G6', 'COURSE/PROGRAM').$this->inlineCell('J6', 'LEVEL').$this->inlineCell('K6', 'EMAIL ADDRESS').'</row>',
         ];
 
