@@ -197,7 +197,6 @@
         .text-right { text-align: right; }
         .text-center { text-align: center; }
         .font-mono { font-family: monospace; }
-        .page-break { page-break-after: always; }
     </style>
 </head>
 <body>
@@ -342,10 +341,6 @@
                 </tr>
             @endif
         </table>
-    @endif
-
-    @if (!empty($chart_paths))
-        <div class="page-break"></div>
     @endif
 
     {{-- Section III: Detailed Dropping Records --}}

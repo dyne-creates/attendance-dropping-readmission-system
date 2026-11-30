@@ -757,12 +757,12 @@ class OsaReportService
     }
 
     /**
-     * Get all tabular records for PDF generation (capped to prevent timeouts).
+     * Get all matching tabular records for PDF generation.
      *
      * @param  array<string, mixed>  $filters
      * @return array<string, Collection<int, object>>
      */
-    public function getAllTabularRecordsForPdf(array $filters, int $limit = 100): array
+    public function getAllTabularRecordsForPdf(array $filters): array
     {
         [$startDate, $endDate] = $this->resolveDateRange($filters);
 
@@ -785,8 +785,7 @@ class OsaReportService
                 'courses.subject_code',
                 'faculty_members.full_name as faculty_name'
             )
-            ->orderByDesc('dropping_transactions.drop_date')
-            ->limit($limit);
+            ->orderByDesc('dropping_transactions.drop_date');
         $this->applyCommonFilters($dropsQuery, $filters, 'dropping_transactions.drop_date', $startDate, $endDate);
         $drops = $dropsQuery->get();
 
@@ -807,8 +806,7 @@ class OsaReportService
                 'courses.subject_code',
                 'faculty_members.full_name as faculty_name'
             )
-            ->orderByDesc('dropping_transactions.drop_date')
-            ->limit($limit);
+            ->orderByDesc('dropping_transactions.drop_date');
         $this->applyCommonFilters($referralsQuery, $filters, 'dropping_transactions.drop_date', $startDate, $endDate);
         $referrals = $referralsQuery->get();
 
@@ -832,8 +830,7 @@ class OsaReportService
                 'courses.subject_code',
                 'osa_users.name as processed_by_name'
             )
-            ->orderByDesc('readmission_requests.created_at')
-            ->limit($limit);
+            ->orderByDesc('readmission_requests.created_at');
         $this->applyCommonFilters($readmissionsQuery, $filters, 'readmission_requests.created_at', $startDate, $endDate);
         $readmissions = $readmissionsQuery->get();
 
@@ -853,8 +850,7 @@ class OsaReportService
                 'courses.subject_code'
             )
             ->whereIn('attendance_records.status', ['absent', 'late', 'excused'])
-            ->orderByDesc('attendance_records.session_date')
-            ->limit($limit);
+            ->orderByDesc('attendance_records.session_date');
         $this->applyCommonFilters($absencesQuery, $filters, 'attendance_records.session_date', $startDate, $endDate);
         $absences = $absencesQuery->get();
 

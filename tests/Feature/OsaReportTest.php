@@ -12,6 +12,7 @@ use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\OsaPdfReportService;
+use App\Services\OsaReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -142,6 +143,29 @@ class OsaReportTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Pending Cases');
+    }
+
+    public function test_pdf_report_includes_all_matching_dropping_records(): void
+    {
+        $data = $this->seedReportData();
+
+        foreach (range(1, 99) as $sequence) {
+            DroppingTransaction::create([
+                'enrollment_id' => $data['drop1']->enrollment_id,
+                'dropped_by' => $data['drop1']->dropped_by,
+                'absence_hours_at_drop' => 3,
+                'sequence_in_cycle' => $sequence + 1,
+                'drop_date' => '2026-11-02',
+                'drop_type' => DroppingTransaction::TYPE_WEEKLY_HOURS,
+            ]);
+        }
+
+        $records = app(OsaReportService::class)->getAllTabularRecordsForPdf([
+            'date_from' => '2026-01-01',
+            'date_to' => '2026-12-31',
+        ]);
+
+        $this->assertCount(101, $records['drops']);
     }
 
     public function test_osa_staff_can_generate_view_and_download_report_as_pdf(): void
