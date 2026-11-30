@@ -548,7 +548,10 @@
 
                                         {{-- Column 1: Student name only --}}
                                         <td class="sticky left-0 z-10 bg-slate-100 dark:bg-slate-900 py-4 px-6 border-r border-b border-gray-300 dark:border-gray-600 min-w-[14rem]">
-                                            <span class="font-medium text-sm text-gray-900 dark:text-gray-100">{{ $student->fullName }}</span>
+                                            <div class="rounded-lg border-2 border-transparent p-2 transition-colors"
+                                                 x-bind:class="studentStatusOutline({{ $enrollment->enrollment_id }})">
+                                                <span class="font-medium text-sm text-gray-900 dark:text-gray-100">{{ $student->fullName }}</span>
+                                            </div>
                                         </td>
                                         {{-- Column 2: Present Icon Cell --}}
                                         <td @class([
