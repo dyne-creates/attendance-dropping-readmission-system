@@ -12,6 +12,7 @@ use App\Services\AttendanceService;
 use App\Services\ReadmissionExportService;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -231,6 +232,7 @@ class OsaStaffController extends Controller
                 'students.student_number',
                 'students.first_name',
                 'students.last_name',
+                'students.honorifics',
                 'students.program',
                 'students.year_level',
                 'courses.subject_code',
@@ -251,6 +253,7 @@ class OsaStaffController extends Controller
 
         $guardian = DB::table('guardians')
             ->where('student_id', $request->student_id)
+            ->orderByRaw('CASE WHEN email IS NOT NULL AND email <> ? THEN 0 ELSE 1 END', [''])
             ->orderBy('guardian_id')
             ->first();
 
@@ -724,12 +727,31 @@ class OsaStaffController extends Controller
             ->join('dropping_transactions', 'readmission_requests.drop_id', '=', 'dropping_transactions.drop_id')
             ->join('enrollments', 'dropping_transactions.enrollment_id', '=', 'enrollments.enrollment_id')
             ->join('students', 'enrollments.student_id', '=', 'students.student_id')
+            ->leftJoin('guardians', function (JoinClause $join): void {
+                $join->on('guardians.student_id', '=', 'students.student_id')
+                    ->whereRaw(
+                        'guardians.guardian_id = (
+                            SELECT preferred_guardians.guardian_id
+                            FROM guardians AS preferred_guardians
+                            WHERE preferred_guardians.student_id = students.student_id
+                            ORDER BY CASE WHEN preferred_guardians.email IS NOT NULL AND preferred_guardians.email <> ? THEN 0 ELSE 1 END,
+                                preferred_guardians.guardian_id
+                            LIMIT 1
+                        )',
+                        ['']
+                    );
+            })
             ->join('courses', 'enrollments.course_id', '=', 'courses.course_id')
             ->select(
                 'readmission_requests.*',
                 'students.student_number',
                 'students.first_name',
                 'students.last_name',
+                'students.honorifics',
+                'guardians.full_name as guardian_full_name',
+                'guardians.relationship as guardian_relationship',
+                'guardians.email as guardian_email',
+                'guardians.phone_number as guardian_phone_number',
                 'courses.subject_code',
                 'courses.course_name',
                 'courses.section',
@@ -750,6 +772,11 @@ class OsaStaffController extends Controller
             'Student Number',
             'First Name',
             'Last Name',
+            'Honorific',
+            'Guardian Name',
+            'Guardian Relationship',
+            'Guardian Email',
+            'Guardian Contact Number',
             'Subject Code',
             'Course',
             'Section',
@@ -783,6 +810,11 @@ class OsaStaffController extends Controller
             (string) $record->student_number,
             (string) $record->first_name,
             (string) $record->last_name,
+            (string) ($record->honorifics ?? ''),
+            (string) ($record->guardian_full_name ?? ''),
+            (string) ($record->guardian_relationship ?? ''),
+            (string) ($record->guardian_email ?? ''),
+            (string) ($record->guardian_phone_number ?? ''),
             (string) $record->subject_code,
             (string) $record->course_name,
             (string) $record->section,

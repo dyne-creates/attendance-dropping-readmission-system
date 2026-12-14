@@ -53,6 +53,11 @@
                     </div>
 
                     <div>
+                        <dt class="text-sm font-medium muted">Honorific</dt>
+                        <dd class="mt-1 text-sm">{{ $request->honorifics ?: '—' }}</dd>
+                    </div>
+
+                    <div>
                         <dt class="text-sm font-medium muted">Year level</dt>
                         <dd class="mt-1 text-sm">{{ $request->year_level }}</dd>
                     </div>

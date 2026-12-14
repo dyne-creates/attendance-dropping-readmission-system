@@ -143,7 +143,7 @@ class StudentReadmissionTest extends TestCase
 
     public function test_osa_review_includes_guardian_absences_and_policy_consent(): void
     {
-        [, , $faculty, $enrollment, $drop] = $this->createDroppedStudent();
+        [, $student, $faculty, $enrollment, $drop] = $this->createDroppedStudent();
         $drop->update([
             'drop_type' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
             'instructor_reason' => 'The student needs OSA support for a personal circumstance.',
@@ -167,6 +167,7 @@ class StudentReadmissionTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Dental & Medical Concerns');
+        $response->assertSee($student->honorifics);
         $response->assertSee('Parent Example');
         $response->assertSee('09171234567');
         $response->assertSee('October 5, 2026');
@@ -958,6 +959,13 @@ class StudentReadmissionTest extends TestCase
             'reason_details' => 'Second workbook record.',
             'channel' => 'f2f',
         ]);
+        Guardian::create([
+            'student_id' => $firstStudent->student_id,
+            'full_name' => 'Additional Contact',
+            'relationship' => 'Guardian',
+            'email' => null,
+            'phone_number' => '09170000000',
+        ]);
         $osaUser = User::factory()->osaStaff()->create();
 
         $response = $this->actingAs($osaUser)->get(route('osa.readmissions.export'));
@@ -975,8 +983,14 @@ class StudentReadmissionTest extends TestCase
         $workbook = $this->readWorkbookXml($response->baseResponse);
         $this->assertSame(true, str_contains($workbook, $firstStudent->student_number));
         $this->assertSame(true, str_contains($workbook, $secondStudent->student_number));
+        $this->assertSame(true, str_contains($workbook, 'Mx.'));
+        $this->assertSame(true, str_contains($workbook, 'Parent Example'));
+        $this->assertSame(true, str_contains($workbook, 'guardian@example.test'));
+        $this->assertSame(true, str_contains($workbook, '09171234567'));
+        $this->assertSame(false, str_contains($workbook, 'Additional Contact'));
         $this->assertSame(true, str_contains($workbook, 'First workbook record.'));
         $this->assertSame(true, str_contains($workbook, 'Second workbook record.'));
+        $this->assertSame(3, substr_count($workbook, '<row '));
     }
 
     public function test_osa_can_export_one_readmission_form_without_other_student_data(): void
@@ -1003,6 +1017,10 @@ class StudentReadmissionTest extends TestCase
         $workbook = $this->readWorkbookXml($response->baseResponse);
         $this->assertSame(true, str_contains($workbook, $firstStudent->student_number));
         $this->assertSame(true, str_contains($workbook, 'Selected form details.'));
+        $this->assertSame(true, str_contains($workbook, 'Mx.'));
+        $this->assertSame(true, str_contains($workbook, 'Parent Example'));
+        $this->assertSame(true, str_contains($workbook, 'guardian@example.test'));
+        $this->assertSame(true, str_contains($workbook, '09171234567'));
         $this->assertSame(false, str_contains($workbook, $secondStudent->student_number));
         $this->assertSame(false, str_contains($workbook, 'Unrelated form details.'));
     }
