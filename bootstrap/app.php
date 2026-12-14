@@ -4,6 +4,7 @@ use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\FacultyMiddleware;
 use App\Http\Middleware\HstsMiddleware;
 use App\Http\Middleware\PreventBackHistory;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\StaffMiddleware;
 use App\Http\Middleware\StudentMiddleware;
 use Illuminate\Foundation\Application;
@@ -27,9 +28,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'studentMiddleware' => StudentMiddleware::class,
         ]);
 
+        $middleware->append([
+            HstsMiddleware::class,
+            SecurityHeadersMiddleware::class,
+        ]);
+
         $middleware->web(append: [
             PreventBackHistory::class,
-            HstsMiddleware::class,
         ]);
 
         $middleware->redirectUsersTo(function (Request $request) {
