@@ -525,12 +525,24 @@ class FacultyController extends Controller
             throw $exception;
         }
         $isOutOfSchedule = ! $this->attendanceService->isDateOnSchedule($course, $sessionDate);
+        $enrollmentIds = collect($validated['attendance'])
+            ->pluck('enrollment_id')
+            ->unique()
+            ->values();
+        $courseId = $course->course_id;
 
-        DB::transaction(function () use ($validated, $faculty, $sessionDate, $scheduleId, $isOutOfSchedule): void {
+        DB::transaction(function () use ($validated, $faculty, $sessionDate, $scheduleId, $isOutOfSchedule, $enrollmentIds, $courseId): void {
             $enrollmentsById = Enrollment::with('latestDroppingTransaction.latestProcessedReadmissionRequest')
-                ->whereIn('enrollment_id', collect($validated['attendance'])->pluck('enrollment_id')->unique())
+                ->where('course_id', $courseId)
+                ->whereIn('enrollment_id', $enrollmentIds)
                 ->get()
                 ->keyBy('enrollment_id');
+
+            if ($enrollmentsById->count() !== $enrollmentIds->count()) {
+                throw ValidationException::withMessages([
+                    'attendance' => 'Each attendance record must belong to the selected course.',
+                ]);
+            }
 
             foreach ($validated['attendance'] as $entry) {
                 $enrollment = $enrollmentsById->get($entry['enrollment_id']);

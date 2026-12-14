@@ -867,6 +867,84 @@ class FacultyAttendanceTest extends TestCase
         $this->assertFalse((bool) $record->is_out_of_schedule);
     }
 
+    public function test_faculty_cannot_record_bulk_attendance_for_an_enrollment_in_another_course(): void
+    {
+        $otherFacultyUser = User::factory()->faculty()->create();
+        $otherFaculty = FacultyMember::create([
+            'user_id' => $otherFacultyUser->user_id,
+            'full_name' => 'Prof. Other Instructor',
+            'department' => 'School of Information Technology',
+            'suppress_schedule_warnings' => false,
+        ]);
+        $otherCourse = Course::create([
+            'faculty_id' => $otherFaculty->faculty_id,
+            'school_year_id' => $this->course->school_year_id,
+            'subject_code' => 'CS 102',
+            'course_name' => 'Data Structures',
+            'section' => 'CS1B',
+            'hours_per_week' => 3,
+            'total_semester_hours' => 54,
+        ]);
+        $otherStudentUser = User::factory()->create([
+            'name' => 'Jane Smith',
+            'email' => 'jsmith@s.ubaguio.edu',
+            'role' => 'student',
+        ]);
+        $otherStudent = Student::create([
+            'user_id' => $otherStudentUser->user_id,
+            'student_number' => '2025-0002',
+            'last_name' => 'Smith',
+            'first_name' => 'Jane',
+            'department' => 'School of Information Technology',
+            'year_level' => 1,
+            'program' => 'BSCS',
+        ]);
+        $otherEnrollment = Enrollment::create([
+            'student_id' => $otherStudent->student_id,
+            'course_id' => $otherCourse->course_id,
+            'status' => 'enrolled',
+            'cycle_number' => 1,
+        ]);
+        AttendanceRecord::create([
+            'enrollment_id' => $otherEnrollment->enrollment_id,
+            'recorded_by' => $otherFaculty->faculty_id,
+            'session_date' => '2026-10-05',
+            'status' => 'present',
+            'hours_absent' => null,
+            'is_out_of_schedule' => false,
+        ]);
+
+        $response = $this->actingAs($this->facultyUser)
+            ->from(route('faculty.dashboard'))
+            ->post(route('faculty.attendance.store'), [
+                'course_id' => $this->course->course_id,
+                'session_date' => '2026-10-05',
+                'attendance' => [
+                    [
+                        'enrollment_id' => $this->enrollment->enrollment_id,
+                        'status' => 'absent',
+                    ],
+                    [
+                        'enrollment_id' => $otherEnrollment->enrollment_id,
+                        'status' => 'absent',
+                    ],
+                ],
+            ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('attendance');
+        $this->assertDatabaseMissing('attendance_records', [
+            'enrollment_id' => $this->enrollment->enrollment_id,
+            'session_date' => '2026-10-05',
+        ]);
+        $this->assertDatabaseHas('attendance_records', [
+            'enrollment_id' => $otherEnrollment->enrollment_id,
+            'session_date' => '2026-10-05 00:00:00',
+            'recorded_by' => $otherFaculty->faculty_id,
+            'status' => 'present',
+        ]);
+    }
+
     public function test_attendance_recording_does_not_require_a_grading_period(): void
     {
         $response = $this->actingAs($this->facultyUser)
