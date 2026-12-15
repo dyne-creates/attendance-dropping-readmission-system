@@ -57,7 +57,7 @@
                 <div class="flex shrink-0 flex-col gap-3">
                     <div class="flex flex-wrap gap-2">
                         <a href="{{ route('faculty.dashboard', ['course_id' => $course->course_id]) }}"
-                           class="btn btn-primary btn-sm"
+                           class="btn btn-secondary btn-sm"
                            aria-label="Open attendance for {{ $course->subject_code }} section {{ $course->section }}">Open attendance</a>
                         <a href="{{ route('faculty.courses.edit', $course) }}"
                            class="btn btn-secondary btn-sm"

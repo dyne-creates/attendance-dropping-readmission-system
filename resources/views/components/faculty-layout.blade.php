@@ -27,7 +27,7 @@
                         <p class="text-xs font-medium text-gray-500 dark:text-gray-400">
                             {{ $subtitle }}
                         </p>
-                        <h1 class="mt-0.5 font-serif text-3xl font-normal tracking-tight text-gray-900 dark:text-gray-100">
+                        <h1 class="mt-0.5 text-xl font-semibold leading-7 text-gray-900 dark:text-gray-100">
                             {{ $title }}
                         </h1>
                     </div>
