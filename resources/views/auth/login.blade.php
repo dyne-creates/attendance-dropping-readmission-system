@@ -1,4 +1,4 @@
-<x-guest-layout heading="Log in" subheading="Use your account to continue.">
+<x-guest-layout heading="Sign in" subheading="Use your account to continue.">
     <x-auth-session-status class="mb-5" :status="session('status')" />
 
     <x-input-error class="mb-5" :messages="$errors->get('google')" />
@@ -32,7 +32,7 @@
                 </label>
             </div>
 
-            <x-primary-button class="mt-6 w-full">Log in</x-primary-button>
+            <x-primary-button class="mt-6 w-full">Sign in</x-primary-button>
     </form>
 
     <div class="my-6 flex items-center gap-3 text-xs muted" aria-hidden="true">

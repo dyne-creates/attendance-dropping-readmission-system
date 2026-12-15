@@ -55,6 +55,6 @@
 
     <p class="mt-6 text-center text-sm muted">
         Already registered?
-        <a href="{{ route('login') }}" class="link font-semibold">Log in</a>.
+        <a href="{{ route('login') }}" class="link font-semibold">Sign in</a>.
     </p>
 </x-guest-layout>
