@@ -58,7 +58,7 @@
                         {{ $selectedCourse ? $selectedCourse->course_name : 'Faculty portal' }}
                     </span>
                 </div>
-                <h1 class="text-3xl md:text-4xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
+                <h1 class="mt-0.5 text-xl font-semibold leading-7 text-gray-900 dark:text-gray-100">
                     Attendance
                 </h1>
             </div>
@@ -705,10 +705,10 @@
                                                             <form method="POST" action="{{ route('faculty.enrollments.drop', $enrollment) }}"
                                                                   x-bind:data-confirm="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop and refer the student to OSA? OSA may still review readmission.' : 'Drop this student to OSA for readmission review?'">
                                                                 @csrf
-                                                                <button type="submit" x-show="!studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="mt-1 font-semibold text-amber-700 underline dark:text-amber-400">
+                                                                <button type="submit" x-show="!studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="btn btn-secondary btn-sm mt-2">
                                                                     Drop student to OSA
                                                                 </button>
-                                                                <button type="submit" x-show="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="mt-1 font-semibold text-rose-700 underline dark:text-rose-400">
+                                                                <button type="submit" x-show="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="btn btn-danger btn-sm mt-2">
                                                                     Permanent drop to OSA
                                                                 </button>
                                                             </form>
@@ -726,7 +726,7 @@
                                                             @error('instructor_reason')
                                                                 <p class="text-xs text-rose-600">{{ $message }}</p>
                                                             @enderror
-                                                            <button type="submit" class="font-semibold text-blue-700 underline dark:text-blue-300">Drop student</button>
+                                                            <button type="submit" class="btn btn-secondary btn-sm">Drop student</button>
                                                         </form>
                                                     </details>
                                                     <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
@@ -1204,10 +1204,10 @@
                                                                         @error('instructor_reason')
                                                                             <p class="mt-1 text-xs text-rose-600" role="alert">{{ $message }}</p>
                                                                         @enderror
-                                                                        <button type="submit" x-show="!studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="mt-1 font-semibold text-amber-700 underline dark:text-amber-400">
+                                                                        <button type="submit" x-show="!studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="btn btn-secondary btn-sm mt-2">
                                                                             Drop student to OSA
                                                                         </button>
-                                                                        <button type="submit" x-show="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="mt-1 font-semibold text-rose-700 underline dark:text-rose-400">
+                                                                        <button type="submit" x-show="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="btn btn-danger btn-sm mt-2">
                                                                             Permanent drop to OSA
                                                                         </button>
                                                                     </form>
@@ -1226,7 +1226,7 @@
                                                                         @error('instructor_reason')
                                                                             <p class="text-xs text-rose-600">{{ $message }}</p>
                                                                         @enderror
-                                                                        <button type="submit" class="font-semibold text-blue-700 underline dark:text-blue-300">
+                                                                        <button type="submit" class="btn btn-secondary btn-sm">
                                                                             Drop student
                                                                         </button>
                                                                     </form>
@@ -1424,9 +1424,9 @@
                                    x-model="cellData.hoursAbsent"
                                    class="field py-1 px-2 w-20 text-center font-bold text-xs">
                             <span class="muted text-xs">hours</span>
-                            <div class="flex items-center gap-1 ml-auto">
-                                <button type="button" @click="cellData.hoursAbsent = 1.0" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2">1 hr</button>
-                                <button type="button" @click="cellData.hoursAbsent = cellData.defaultSessionHours" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2" x-text="cellData.defaultSessionHours + ' hrs'"></button>
+                            <div class="flex items-center gap-1.5 ml-auto">
+                                <button type="button" @click="cellData.hoursAbsent = 1.0" class="btn btn-secondary btn-sm">1 hr</button>
+                                <button type="button" @click="cellData.hoursAbsent = cellData.defaultSessionHours" class="btn btn-secondary btn-sm" x-text="cellData.defaultSessionHours + ' hrs'"></button>
                             </div>
                         </div>
                     </div>

@@ -3,7 +3,7 @@
     :home="route('faculty.dashboard')"
     subtitle="Faculty portal"
     :links="[
-        ['label' => 'Attendance', 'route' => 'faculty.dashboard'],
-        ['label' => 'Subjects', 'route' => 'faculty.subjects', 'active' => 'faculty.subjects'],
+        ['label' => 'Attendance', 'route' => 'faculty.dashboard', 'group' => 'OVERVIEW'],
+        ['label' => 'Subjects', 'route' => 'faculty.subjects', 'active' => 'faculty.subjects', 'group' => 'CLASSES'],
     ]"
 />

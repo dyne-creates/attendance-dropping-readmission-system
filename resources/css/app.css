@@ -111,15 +111,23 @@
 
     .page-header {
         position: sticky;
-        top: 3.5rem;
+        top: 0;
         z-index: 30;
         background-color: var(--surface);
         border-bottom: 1px solid var(--border);
     }
 
-    @media (min-width: 1024px) {
+    @media (max-width: 767px) {
         .page-header {
-            top: 0;
+            padding-left: 3.5rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sidebar-motion,
+        .sidebar-motion * {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
         }
     }
 
@@ -191,10 +199,15 @@
     .btn-ghost:hover { background-color: var(--bg-alt); }
 
     .btn-danger {
+        background-color: var(--danger-soft-bg);
+        border-color: var(--danger-soft-border);
+        color: var(--danger-soft-text);
+    }
+    .btn-danger:hover {
         background-color: var(--danger-bg);
+        border-color: var(--danger-bg);
         color: var(--on-primary);
     }
-    .btn-danger:hover { background-color: var(--danger-bg-hover); }
 
     /* ----- Forms ---------------------------------------------------------- */
     .field-label {

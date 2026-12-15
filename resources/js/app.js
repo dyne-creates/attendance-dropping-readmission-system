@@ -9,9 +9,230 @@ window.Chart = Chart;
 window.renderDocxPreview = renderAsync;
 window.dispatchEvent(new Event('docx-preview-ready'));
 
+Alpine.data('sidebarNav', () => ({
+    viewportWidth: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    desktopCollapsed: false,
+    tabletExpanded: false,
+    mobileOpen: false,
+    userMenuOpen: false,
+    avatarFailed: false,
+    tooltip: {
+        show: false,
+        text: '',
+        top: 0,
+        left: 0,
+    },
+
+    init() {
+        try {
+            this.desktopCollapsed = localStorage.getItem('adrs-sidebar-collapsed') === 'true';
+        } catch (error) {
+            this.desktopCollapsed = false;
+        }
+        this.viewportWidth = window.innerWidth;
+    },
+
+    get isDesktop() {
+        return this.viewportWidth >= 1024;
+    },
+
+    get isTablet() {
+        return this.viewportWidth >= 768 && this.viewportWidth < 1024;
+    },
+
+    get isMobile() {
+        return this.viewportWidth < 768;
+    },
+
+    get isCollapsed() {
+        if (this.isMobile) {
+            return false;
+        }
+        if (this.isTablet) {
+            return !this.tabletExpanded;
+        }
+        return this.desktopCollapsed;
+    },
+
+    get showBackdrop() {
+        return (this.isTablet && this.tabletExpanded) || (this.isMobile && this.mobileOpen);
+    },
+
+    toggleDesktopOrTablet() {
+        this.userMenuOpen = false;
+        this.hideTooltip();
+
+        if (this.isDesktop) {
+            this.desktopCollapsed = !this.desktopCollapsed;
+            try {
+                localStorage.setItem('adrs-sidebar-collapsed', String(this.desktopCollapsed));
+            } catch (error) {
+                // Ignore storage quota / privacy mode errors.
+            }
+            return;
+        }
+
+        if (this.isTablet) {
+            this.tabletExpanded = !this.tabletExpanded;
+        }
+    },
+
+    openMobileDrawer() {
+        this.userMenuOpen = false;
+        this.hideTooltip();
+        this.mobileOpen = true;
+        document.body.style.overflow = 'hidden';
+
+        this.$nextTick(() => {
+            const firstFocusable = this.getDrawerFocusable()[0];
+            if (firstFocusable) {
+                firstFocusable.focus();
+            }
+        });
+    },
+
+    closeMobileDrawer(returnFocus = true) {
+        if (!this.mobileOpen) {
+            return;
+        }
+
+        this.mobileOpen = false;
+        this.userMenuOpen = false;
+        document.body.style.overflow = '';
+
+        if (returnFocus) {
+            this.$nextTick(() => {
+                this.$refs.mobileMenuBtn?.focus();
+            });
+        }
+    },
+
+    closeBackdrop() {
+        this.userMenuOpen = false;
+        this.hideTooltip();
+
+        if (this.isMobile) {
+            this.closeMobileDrawer(true);
+            return;
+        }
+
+        if (this.isTablet) {
+            this.tabletExpanded = false;
+        }
+    },
+
+    handleEscape() {
+        this.hideTooltip();
+
+        if (this.userMenuOpen) {
+            this.userMenuOpen = false;
+            return;
+        }
+
+        if (this.isMobile && this.mobileOpen) {
+            this.closeMobileDrawer(true);
+            return;
+        }
+
+        if (this.isTablet && this.tabletExpanded) {
+            this.tabletExpanded = false;
+        }
+    },
+
+    handleNavClick() {
+        this.userMenuOpen = false;
+        this.hideTooltip();
+
+        if (this.isTablet) {
+            this.tabletExpanded = false;
+        }
+
+        if (this.isMobile && this.mobileOpen) {
+            this.mobileOpen = false;
+            document.body.style.overflow = '';
+        }
+    },
+
+    handleResize() {
+        const nextWidth = window.innerWidth;
+        const wasMobile = this.isMobile;
+        const wasTablet = this.isTablet;
+
+        this.viewportWidth = nextWidth;
+        this.hideTooltip();
+        this.userMenuOpen = false;
+
+        if (wasMobile && !this.isMobile && this.mobileOpen) {
+            this.mobileOpen = false;
+            document.body.style.overflow = '';
+        }
+
+        if (wasTablet && !this.isTablet && this.tabletExpanded) {
+            this.tabletExpanded = false;
+        }
+    },
+
+    getDrawerFocusable() {
+        if (!this.$refs.sidebarPanel) {
+            return [];
+        }
+
+        return Array.from(
+            this.$refs.sidebarPanel.querySelectorAll(
+                'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+            )
+        ).filter((el) => el.offsetParent !== null);
+    },
+
+    trapDrawerFocus(event) {
+        if (!this.isMobile || !this.mobileOpen || event.key !== 'Tab') {
+            return;
+        }
+
+        const focusable = this.getDrawerFocusable();
+        if (focusable.length === 0) {
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    },
+
+    showTooltip(event, label) {
+        if (!this.isCollapsed || this.isMobile || !this.$refs.sidebarPanel) {
+            return;
+        }
+
+        const itemRect = event.currentTarget.getBoundingClientRect();
+        const railRect = this.$refs.sidebarPanel.getBoundingClientRect();
+
+        this.tooltip = {
+            show: true,
+            text: label,
+            top: itemRect.top + (itemRect.height / 2),
+            left: railRect.right + 8,
+        };
+    },
+
+    hideTooltip() {
+        if (this.tooltip.show) {
+            this.tooltip.show = false;
+        }
+    },
+}));
+
 Alpine.data('appDialogs', () => ({
     dialogOpen: false,
     dialogType: 'alert',
+    dialogVariant: 'primary',
     dialogTitle: 'Notice',
     dialogMessage: '',
     pendingForm: null,
@@ -20,6 +241,7 @@ Alpine.data('appDialogs', () => ({
 
     openAppDialog(detail) {
         this.dialogType = detail.type || 'alert';
+        this.dialogVariant = detail.variant || 'primary';
         this.dialogTitle = detail.title || (this.dialogType === 'confirm' ? 'Confirm action' : 'Notice');
         this.dialogMessage = detail.message || '';
         this.pendingForm = detail.form || null;
@@ -30,6 +252,7 @@ Alpine.data('appDialogs', () => ({
 
     closeAppDialog() {
         this.dialogOpen = false;
+        this.dialogVariant = 'primary';
         this.pendingForm = null;
         this.pendingSubmitter = null;
         this.pendingAction = null;
@@ -70,10 +293,15 @@ document.addEventListener('submit', event => {
         return;
     }
 
+    const explicitVariant = submitter?.dataset.confirmVariant || form.dataset.confirmVariant;
+    const inferredDanger = /\b(delete|remove|archive|not excused|reject|permanent drop|drop)\b/i.test(message);
+    const variant = explicitVariant || (inferredDanger ? 'danger' : 'primary');
+
     event.preventDefault();
     window.dispatchEvent(new CustomEvent('app-dialog', {
         detail: {
             type: 'confirm',
+            variant,
             message,
             form,
             submitter,
@@ -87,9 +315,9 @@ window.showAppAlert = (message, title = 'Notice') => {
     }));
 };
 
-window.showAppConfirm = (message, action, title = 'Confirm action') => {
+window.showAppConfirm = (message, action, title = 'Confirm action', variant = 'primary') => {
     window.dispatchEvent(new CustomEvent('app-dialog', {
-        detail: { type: 'confirm', message, action, title },
+        detail: { type: 'confirm', variant, message, action, title },
     }));
 };
 

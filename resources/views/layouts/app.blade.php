@@ -16,11 +16,7 @@
 </head>
 
 <body class="min-h-screen antialiased">
-    <div
-        x-data="{ sidebarCollapsed: false, mobileSidebarOpen: false }"
-        x-init="try { sidebarCollapsed = localStorage.getItem('adrs-sidebar-collapsed') === 'true'; } catch (error) {}"
-        x-effect="try { localStorage.setItem('adrs-sidebar-collapsed', sidebarCollapsed); } catch (error) {}"
-    >
+    <div class="min-h-screen md:flex">
         @if ($user->role === 'admin')
             @include('layouts.admin-navigation')
         @elseif ($user->role === 'osa_staff')
@@ -31,7 +27,7 @@
             @include('layouts.student-navigation')
         @endif
 
-        <div class="min-w-0 transition-[padding] duration-200" :class="sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'">
+        <div class="min-w-0 flex-1">
             {{-- Pages describe themselves here: <x-slot name="header"><x-page-title ... /></x-slot> --}}
             @isset($header)
                 <header class="page-header">
@@ -67,7 +63,8 @@
                                 @click="closeAppDialog()">
                             Cancel
                         </button>
-                        <button x-show="dialogType === 'confirm'" type="button" class="btn btn-primary"
+                        <button x-show="dialogType === 'confirm'" type="button"
+                                :class="dialogVariant === 'danger' ? 'btn btn-danger' : 'btn btn-primary'"
                                 @click="confirmAppDialog()">
                             Continue
                         </button>
