@@ -57,9 +57,11 @@
                 <div class="flex shrink-0 flex-col gap-3">
                     <div class="flex flex-wrap gap-2">
                         <a href="{{ route('faculty.dashboard', ['course_id' => $course->course_id]) }}"
-                           class="btn btn-primary btn-sm">Open attendance</a>
+                           class="btn btn-primary btn-sm"
+                           aria-label="Open attendance for {{ $course->subject_code }} section {{ $course->section }}">Open attendance</a>
                         <a href="{{ route('faculty.courses.edit', $course) }}"
-                           class="btn btn-secondary btn-sm">Edit subject</a>
+                           class="btn btn-secondary btn-sm"
+                           aria-label="Edit subject {{ $course->subject_code }} section {{ $course->section }}">Edit subject</a>
                     </div>
                 </div>
             </article>
@@ -82,7 +84,7 @@
         @if ($archivedCourses->isNotEmpty())
             <section class="space-y-3 pt-4">
                 <div>
-                    <h2 class="text-lg font-semibold">Archived Classes</h2>
+                    <h2 class="text-lg font-semibold">Archived classes</h2>
                     <p class="mt-1 text-sm muted">Archived subjects are hidden from attendance entry. Their records are kept and can be restored.</p>
                 </div>
 
@@ -132,10 +134,10 @@
                     @csrf
                     <div class="space-y-3 text-sm">
                         <p class="muted">
-                            The first worksheet must contain subject and schedule details, plus student numbers,
+                            The first worksheet must contain subject and schedule details, plus student IDs,
                             names, programs, year levels, and email addresses. The import creates the course,
                             schedule, student profiles, new student login accounts, and enrollments together.
-                            Existing students are matched by student number.
+                            Existing students are matched by student ID.
                         </p>
                         <p class="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
                             New student accounts use the initial password

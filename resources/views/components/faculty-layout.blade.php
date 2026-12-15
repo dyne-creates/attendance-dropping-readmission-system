@@ -1,6 +1,6 @@
 @props([
     'title' => null,
-    'subtitle' => 'Faculty Portal',
+    'subtitle' => 'Faculty portal',
     'backUrl' => null,
 ])
 

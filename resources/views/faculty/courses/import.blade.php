@@ -2,15 +2,16 @@
     <x-slot name="header">
         <div class="flex items-center gap-3">
             <a href="{{ route('faculty.dashboard') }}"
+               aria-label="Back to attendance"
                class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
             </a>
             <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Faculty Portal</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Faculty portal</p>
                 <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                    Import Subject Class List
+                    Import subject class list
                 </h1>
             </div>
         </div>
@@ -40,7 +41,7 @@
                 </p>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
                     The import creates the course, schedule, student profiles, login accounts for new students, and enrollments
-                    together. Existing students are matched by student number.
+                    together. Existing students are matched by student ID.
                 </p>
                 <div class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
                     <span class="font-semibold">Initial student login:</span>
@@ -65,9 +66,9 @@
                     </p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <button type="submit" class="btn btn-primary">Import class and students</button>
+                <div class="flex flex-wrap items-center justify-end gap-3">
                     <a href="{{ route('faculty.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Import class and students</button>
                 </div>
             </form>
         </div>
