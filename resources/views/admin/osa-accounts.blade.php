@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Administration"
-            title="OSA Accounts"
+            title="OSA accounts"
             description="Create and maintain the staff accounts that can use the OSA workspace."
         />
     </x-slot>
@@ -65,9 +65,12 @@
                                     <td class="font-medium">{{ $account->name }}</td>
                                     <td>{{ $account->email }}</td>
                                     <td>{{ $account->osaStaff ? 'Connected' : 'Will be created on update' }}</td>
-                                    <td>{{ $account->created_at?->format('M d, Y') ?? '—' }}</td>
+                                    <td>{{ $account->created_at?->format('M j, Y') ?? '—' }}</td>
                                     <td class="text-right">
-                                        <button type="button" class="btn btn-secondary btn-sm" @click="editingAccount = editingAccount === {{ $account->user_id }} ? null : {{ $account->user_id }}" x-text="editingAccount === {{ $account->user_id }} ? 'Cancel' : 'Edit'"></button>
+                                        <button type="button" class="btn btn-secondary btn-sm"
+                                                @click="editingAccount = editingAccount === {{ $account->user_id }} ? null : {{ $account->user_id }}"
+                                                x-text="editingAccount === {{ $account->user_id }} ? 'Cancel' : 'Edit'"
+                                                :aria-label="(editingAccount === {{ $account->user_id }} ? 'Cancel editing ' : 'Edit ') + @js($account->name)"></button>
                                     </td>
                                 </tr>
                                 <tr x-show="editingAccount === {{ $account->user_id }}" x-cloak>

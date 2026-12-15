@@ -4,7 +4,7 @@
     $roleLabels = [
         'student'   => 'Student',
         'faculty'   => 'Faculty',
-        'osa_staff' => 'OSA Staff',
+        'osa_staff' => 'OSA staff',
         'admin'     => 'Administrator',
     ];
     $roleLabel = $roleLabels[$user->role] ?? ucfirst(str_replace('_', ' ', (string) $user->role));
@@ -73,7 +73,7 @@
                         </button>
                         <button x-show="dialogType !== 'confirm'" type="button" class="btn btn-primary"
                                 @click="closeAppDialog()">
-                            OK
+                            Close
                         </button>
                     </div>
                 </section>

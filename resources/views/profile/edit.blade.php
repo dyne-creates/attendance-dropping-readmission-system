@@ -7,7 +7,7 @@
         $roleLabels = [
             'student' => 'Student',
             'faculty' => 'Faculty',
-            'osa_staff' => 'OSA Staff',
+            'osa_staff' => 'OSA staff',
         ];
     @endphp
 
