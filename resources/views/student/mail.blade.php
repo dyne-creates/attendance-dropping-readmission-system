@@ -27,7 +27,7 @@
                         <h2 class="font-semibold">{{ $request->course_name }} ({{ $request->subject_code }})</h2>
                         <p class="mt-1 text-xs muted">
                             Section {{ $request->section }} · Attempt {{ $request->attempt_number }}
-                            · Submitted {{ Carbon\Carbon::parse($request->created_at)->format('M d, Y') }}
+                            · Submitted {{ Carbon\Carbon::parse($request->created_at)->format('M j, Y') }}
                         </p>
                     </div>
                     <span class="badge {{ $statusClass }}">{{ $statusLabel }}</span>
@@ -53,7 +53,7 @@
                                 Your readmission request was approved.
                             @elseif ($outcome === 'excused')
                                 @if ($request->excused_from && $request->excused_through)
-                                    Your absence was excused for {{ Carbon\Carbon::parse($request->excused_from)->format('M d, Y') }}
+                                    Your absence was excused for {{ Carbon\Carbon::parse($request->excused_from)->format('M j, Y') }}
                                 @else
                                     Your absence was excused.
                                 @endif
@@ -73,7 +73,7 @@
             </article>
         @empty
             <section class="card p-8 text-center">
-                <h2 class="font-semibold">No readmission updates</h2>
+                <h2 class="font-semibold">No readmission updates yet</h2>
                 <p class="mt-1 text-sm muted">Your submitted readmission requests and their decisions will appear here.</p>
             </section>
         @endforelse

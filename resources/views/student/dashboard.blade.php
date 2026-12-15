@@ -48,7 +48,7 @@
                             $scoreText = ($score == 100) ? '100 / 100' : number_format($score, 2) . ' / 100';
                             $latestDropReason = match ($enrollment->latest_drop?->drop_type) {
                                 \App\Models\DroppingTransaction::TYPE_PERMANENT => 'Absence hours reached the permanent-drop threshold.',
-                                \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The instructor referred the case to OSA.',
+                                \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The faculty member referred the case to OSA.',
                                 \App\Models\DroppingTransaction::TYPE_WEEKLY_HOURS => 'The weekly absence-hours threshold was reached.',
                                 default => 'No dropping reason was recorded.',
                             };
@@ -81,7 +81,7 @@
                                                 @if ($enrollment->latest_drop?->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
                                                     <span class="badge badge-danger">Permanent-drop case · OSA may review readmission</span>
                                                 @elseif ($enrollment->latest_drop?->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                                    <span class="badge badge-warning">Instructor referred you to OSA</span>
+                                                    <span class="badge badge-warning">Faculty referred you to OSA</span>
                                                 @else
                                                     <span class="badge badge-warning">Referred to OSA for readmission review</span>
                                                 @endif
@@ -89,7 +89,7 @@
                                             @if ($enrollment->absence_warning === 'approaching_limit')
                                                 <span class="badge badge-warning">Absence warning</span>
                                             @elseif ($enrollment->absence_warning === 'weekly_drop_eligible')
-                                                <span class="badge badge-warning">Eligible for instructor referral to OSA</span>
+                                                <span class="badge badge-warning">Eligible for faculty referral to OSA</span>
                                             @elseif ($enrollment->absence_warning === 'limit_reached')
                                                 <span class="badge badge-danger">Permanent-drop level reached</span>
                                             @endif
@@ -109,7 +109,7 @@
                                                             Submit another attempt
                                                         </a>
                                                     @elseif ($enrollment->latest_drop->readmissionRequest->outcome === \App\Models\ReadmissionRequest::OUTCOME_REJECTED)
-                                                        <span class="muted text-xs">OSA denied readmission for this term.</span>
+                                                        <span class="muted text-xs">OSA rejected readmission for this term.</span>
                                                     @endif
                                                 @else
                                                     <a href="{{ route('student.readmissions.create', $enrollment) }}"
@@ -162,7 +162,7 @@
                                         Weekly drop threshold reached (3 lates = 1 absence):
                                         {{ number_format($enrollment->absence_hours, 2) }} of
                                         {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }} absence-equivalent hours.
-                                        Your instructor may drop and refer you to OSA for readmission review.
+                                        Your faculty member may drop and refer you to OSA for readmission review.
                                         You will not be dropped automatically.
                                         <div class="progress mt-3 h-2"
                                              role="progressbar"
@@ -179,7 +179,7 @@
                                         Permanent-drop level reached at 20% of semester hours:
                                         {{ number_format($enrollment->absence_hours, 2) }} of
                                         {{ number_format($enrollment->maximum_absence_hours, 2) }} allowable hours used
-                                        (20% of total semester hours). Your instructor may mark a permanent drop
+                                        (20% of total semester hours). Your faculty member may mark a permanent drop
                                         and refer you to OSA. OSA may still review and approve a readmission request.
                                         You will not be dropped automatically.
                                     </p>
@@ -231,7 +231,7 @@
                                                 $latestReadmission = $drop->readmissionRequest;
                                                 $dropReason = match ($drop->drop_type) {
                                                     \App\Models\DroppingTransaction::TYPE_PERMANENT => 'Absence hours reached the permanent-drop threshold.',
-                                                    \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The instructor referred the case to OSA.',
+                                                    \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The faculty member referred the case to OSA.',
                                                     default => 'The weekly absence-hours threshold was reached.',
                                                 };
                                                 [$readmissionStatus, $readmissionStatusClass] = match ($latestReadmission?->outcome) {
@@ -251,7 +251,7 @@
                                             <li class="rounded-lg border p-4">
                                                 <div class="flex flex-wrap items-center justify-between gap-2">
                                                     <p class="font-medium">
-                                                        Drop on {{ $drop->drop_date->format('F j, Y') }}
+                                                        Drop on {{ $drop->drop_date->format('M j, Y') }}
                                                     </p>
                                                     <span class="badge {{ $readmissionStatusClass }}">
                                                         {{ $readmissionStatus }}
@@ -310,7 +310,7 @@
                                                     <span class="badge {{ $badgeFor[$record->status] ?? 'badge-neutral' }}">
                                                         {{ ucfirst($record->status) }}
                                                         @if ($record->status === 'absent' && $record->hours_absent !== null)
-                                                            ({{ $record->hours_absent }}h)
+                                                            ({{ $record->hours_absent }} hrs)
                                                         @endif
                                                     </span>
                                                 </td>

@@ -25,13 +25,13 @@ class ReadmissionRequest extends Model
     public const OUTCOME_NOT_EXCUSED = 'not_excused';
 
     public const REASONS = [
-        'dental_medical' => 'Dental & Medical Concerns',
-        'mental_health' => 'Mental Health Concerns',
-        'technology_connectivity' => 'Technology & Connectivity Issues',
-        'scheduling_admin' => 'Scheduling & Administrative Conflicts',
-        'personal_family' => 'Personal & Family Emergencies',
-        'tardiness_time' => 'Tardiness & Time Management',
-        'disciplinary_sanction' => 'Disciplinary Sanction',
+        'dental_medical' => 'Dental and medical concerns',
+        'mental_health' => 'Mental health concerns',
+        'technology_connectivity' => 'Technology and connectivity issues',
+        'scheduling_admin' => 'Scheduling and administrative conflicts',
+        'personal_family' => 'Personal and family emergencies',
+        'tardiness_time' => 'Tardiness and time management',
+        'disciplinary_sanction' => 'Disciplinary sanction',
         'other' => 'Other',
     ];
 
