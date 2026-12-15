@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Records"
-            title="Drop Records"
+            title="Drop records"
             description="Historical record of students dropped from their courses."
         />
     </x-slot>
@@ -48,7 +48,7 @@
                                     @if ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
                                         <span class="badge badge-danger">Permanent · OSA may review readmission</span>
                                     @elseif ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                        <p class="font-medium">Instructor referral</p>
+                                        <p class="font-medium">Faculty referral</p>
                                     @else
                                         <span class="badge badge-warning">Accumulated hours · OSA review</span>
                                     @endif
@@ -61,7 +61,7 @@
 
                                 <td>{{ $drop->sequence_in_cycle }}</td>
 
-                                <td>{{ $drop->drop_date ? Carbon\Carbon::parse($drop->drop_date)->format('M d, Y') : '—' }}</td>
+                                <td>{{ $drop->drop_date ? Carbon\Carbon::parse($drop->drop_date)->format('M j, Y') : '—' }}</td>
                             </tr>
                         @empty
                             <tr>

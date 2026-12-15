@@ -1,7 +1,7 @@
 {{-- Student navigation --}}
 <x-app-nav
     :home="route('student.dashboard')"
-    subtitle="Student Portal"
+    subtitle="Student portal"
     :links="[
         ['label' => 'Dashboard', 'route' => 'student.dashboard'],
         ['label' => 'Readmission mail', 'route' => 'student.mail', 'active' => 'student.mail'],

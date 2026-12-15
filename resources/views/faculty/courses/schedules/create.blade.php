@@ -2,17 +2,18 @@
     <x-slot name="header">
         <div class="flex items-center gap-3">
             <a href="{{ route('faculty.dashboard', ['course_id' => $course->course_id]) }}"
+               aria-label="Back to attendance"
                class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
-                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                 </svg>
             </a>
             <div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                    {{ $course->subject_code }} &bull; Sec {{ $course->section }}
+                    {{ $course->subject_code }} &bull; Section {{ $course->section }}
                 </p>
                 <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                    Add Schedule Slot
+                    Add schedule slot
                 </h1>
             </div>
         </div>
@@ -69,13 +70,13 @@
                 </div>
 
                 <div>
-                    <label for="start_time" class="field-label">Start Time</label>
+                    <label for="start_time" class="field-label">Start time</label>
                     <input id="start_time" name="start_time" type="time" value="{{ old('start_time', '08:00') }}"
                            class="input mt-1 w-full text-gray-900 dark:text-gray-900" required />
                 </div>
 
                 <div>
-                    <label for="end_time" class="field-label">End Time</label>
+                    <label for="end_time" class="field-label">End time</label>
                     <input id="end_time" name="end_time" type="time" value="{{ old('end_time', '09:30') }}"
                            class="input mt-1 w-full text-gray-900 dark:text-gray-900" required />
                 </div>
@@ -87,9 +88,9 @@
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
-                <button type="submit" class="btn btn-primary">Add Schedule Slot</button>
+            <div class="flex items-center justify-end gap-3">
                 <a href="{{ route('faculty.dashboard', ['course_id' => $course->course_id]) }}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Add schedule slot</button>
             </div>
         </form>
     </div>

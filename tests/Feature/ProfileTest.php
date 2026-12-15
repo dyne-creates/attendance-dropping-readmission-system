@@ -27,7 +27,7 @@ class ProfileTest extends TestCase
             ->assertSee('Student')
             ->assertSee('https://example.test/avatar.png')
             ->assertSee('Profile')
-            ->assertSee('Log out')
+            ->assertSee('Sign out')
             ->assertDontSee('Update Password')
             ->assertDontSee('Delete Account')
             ->assertDontSee('profile.update')

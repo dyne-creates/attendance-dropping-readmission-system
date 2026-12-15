@@ -580,7 +580,7 @@ class OsaStaffController extends Controller
             }
 
             $message = $outcome === ReadmissionRequest::OUTCOME_NOT_EXCUSED
-                ? 'The request was marked Not excused. The submitted request remains final, and both parties were notified.'
+                ? 'The request was marked as not excused. The submitted request remains final, and both parties were notified.'
                 : 'The request was rejected for the term. The student remains inactive, and both parties were notified.';
 
             return redirect()->route('osa.readmissions')->with('success', $message);
@@ -769,34 +769,34 @@ class OsaStaffController extends Controller
     {
         return [
             'Readmission ID',
-            'Student Number',
-            'First Name',
-            'Last Name',
+            'Student ID',
+            'First name',
+            'Last name',
             'Honorific',
-            'Guardian Name',
-            'Guardian Relationship',
-            'Guardian Email',
-            'Guardian Contact Number',
-            'Subject Code',
+            'Guardian name',
+            'Guardian relationship',
+            'Guardian email',
+            'Guardian contact number',
+            'Subject code',
             'Course',
             'Section',
             'Status',
             'Outcome',
             'Attempt',
             'Reason',
-            'Request Details',
-            'Decision Details',
+            'Request details',
+            'Decision details',
             'Channel',
             'Submitted',
             'Processed',
-            'Excused From',
-            'Excused Through',
-            'Selected Excused Dates',
-            'Excused Hours Deducted',
-            'Correction Requested At',
-            'Drop Type',
-            'Absence Hours at Drop',
-            'Instructor Reason',
+            'Excused from',
+            'Excused through',
+            'Selected excused dates',
+            'Excused hours deducted',
+            'Correction requested at',
+            'Drop type',
+            'Absence hours at drop',
+            'Faculty reason',
         ];
     }
 
@@ -818,8 +818,8 @@ class OsaStaffController extends Controller
             (string) $record->subject_code,
             (string) $record->course_name,
             (string) $record->section,
-            (string) $record->status,
-            (string) ($record->outcome ?? ''),
+            ReadmissionRequest::statusLabel((string) $record->status),
+            ReadmissionRequest::statusLabel($record->outcome),
             (string) $record->attempt_number,
             ReadmissionRequest::reasonLabel((string) $record->reason_code),
             (string) ($record->reason_details ?? ''),
@@ -832,7 +832,7 @@ class OsaStaffController extends Controller
             implode(', ', json_decode((string) ($record->excused_dates ?? '[]'), true) ?: []),
             (string) ($record->excused_hours_deducted ?? ''),
             $this->formatExportDate($record->correction_requested_at),
-            (string) ($record->drop_type ?? ''),
+            DroppingTransaction::typeLabel($record->drop_type),
             (string) ($record->absence_hours_at_drop ?? ''),
             (string) ($record->instructor_reason ?? ''),
         ];

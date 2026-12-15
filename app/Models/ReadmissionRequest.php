@@ -25,13 +25,13 @@ class ReadmissionRequest extends Model
     public const OUTCOME_NOT_EXCUSED = 'not_excused';
 
     public const REASONS = [
-        'dental_medical' => 'Dental & Medical Concerns',
-        'mental_health' => 'Mental Health Concerns',
-        'technology_connectivity' => 'Technology & Connectivity Issues',
-        'scheduling_admin' => 'Scheduling & Administrative Conflicts',
-        'personal_family' => 'Personal & Family Emergencies',
-        'tardiness_time' => 'Tardiness & Time Management',
-        'disciplinary_sanction' => 'Disciplinary Sanction',
+        'dental_medical' => 'Dental and medical concerns',
+        'mental_health' => 'Mental health concerns',
+        'technology_connectivity' => 'Technology and connectivity issues',
+        'scheduling_admin' => 'Scheduling and administrative conflicts',
+        'personal_family' => 'Personal and family emergencies',
+        'tardiness_time' => 'Tardiness and time management',
+        'disciplinary_sanction' => 'Disciplinary sanction',
         'other' => 'Other',
     ];
 
@@ -76,6 +76,22 @@ class ReadmissionRequest extends Model
     public static function reasonLabel(string $reasonCode): string
     {
         return self::REASONS[$reasonCode] ?? ucfirst(str_replace('_', ' ', $reasonCode));
+    }
+
+    /**
+     * Format a stored readmission status or outcome code for user-facing display.
+     */
+    public static function statusLabel(?string $value): string
+    {
+        return match ($value) {
+            'pending' => 'Pending',
+            self::OUTCOME_APPROVED => 'Approved',
+            self::OUTCOME_EXCUSED => 'Excused',
+            self::OUTCOME_NOT_EXCUSED => 'Not excused',
+            self::OUTCOME_REJECTED => 'Rejected',
+            null, '' => '',
+            default => ucfirst(str_replace('_', ' ', $value)),
+        };
     }
 
     /** The drop event this request is responding to. */

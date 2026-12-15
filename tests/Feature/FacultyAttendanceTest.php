@@ -118,11 +118,11 @@ class FacultyAttendanceTest extends TestCase
         $response->assertSee('CS 101');
         $response->assertSee('John Doe');
         $response->assertSee('Attendance records do not automatically drop students.');
-        $response->assertSee('Add Schedule Slot');
+        $response->assertSee('Add schedule slot');
         $response->assertDontSee('grading period');
         $response->assertDontSee('Attendance settings');
         $response->assertDontSee('Open Meeting View');
-        $response->assertSee('CS 101 Schedule:')
+        $response->assertSee('CS 101 schedule:')
             ->assertSee('Import attendance file')
             ->assertSee('Drop threshold progress', false);
         $response->assertSee('@click="$dispatch(\'open-attendance-import\')"', false)
@@ -262,8 +262,8 @@ class FacultyAttendanceTest extends TestCase
 
         $expectedStatuses = [
             '2025-0001' => 'Excused',
-            '2025-0002' => 'Unexcused',
-            '2025-0003' => 'Fully Dropped',
+            '2025-0002' => 'Not excused',
+            '2025-0003' => 'Rejected',
             '2025-0004' => 'Dropped',
         ];
 
@@ -296,19 +296,19 @@ class FacultyAttendanceTest extends TestCase
                 $this->assertFalse($attendanceEligibility['2025-0003']);
                 $this->assertFalse($attendanceEligibility['2025-0004']);
                 $this->assertSame([1 => 'Excused'], $dropStatuses['2025-0001']);
-                $this->assertSame([1 => 'Unexcused'], $dropStatuses['2025-0002']);
-                $this->assertSame([1 => 'Fully Dropped'], $dropStatuses['2025-0003']);
-                $this->assertSame([1 => 'Excused', 2 => 'Pending OSA'], $dropStatuses['2025-0004']);
+                $this->assertSame([1 => 'Not excused'], $dropStatuses['2025-0002']);
+                $this->assertSame([1 => 'Rejected'], $dropStatuses['2025-0003']);
+                $this->assertSame([1 => 'Excused', 2 => 'Pending'], $dropStatuses['2025-0004']);
 
                 return true;
             });
             $response->assertSee('View student details')
                 ->assertSee('Drop 1')
                 ->assertSee('Excused')
-                ->assertSee('Unexcused')
-                ->assertSee('Fully Dropped')
+                ->assertSee('Not excused')
+                ->assertSee('Rejected')
                 ->assertSee('Drop 2')
-                ->assertSee('Pending OSA');
+                ->assertSee('Pending');
         }
     }
 
@@ -370,8 +370,8 @@ class FacultyAttendanceTest extends TestCase
         ]));
 
         $response->assertSee('No class is scheduled for this date. Attendance can only be recorded on scheduled class dates.')
-            ->assertDontSee('Click to mark all as Present')
-            ->assertDontSee('Mark John Doe as Present')
+            ->assertDontSee('Mark all as present')
+            ->assertDontSee('Mark John Doe as present')
             ->assertDontSee('@click="markAll', false)
             ->assertDontSee('@click="markStudent', false);
     }
@@ -669,7 +669,7 @@ class FacultyAttendanceTest extends TestCase
     {
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.courses.schedules.create', $this->course))
-            ->assertSee('Add Schedule Slot')
+            ->assertSee('Add schedule slot')
             ->assertSee('Existing slots will be preserved.');
 
         $response = $this->actingAs($this->facultyUser)
@@ -1478,7 +1478,7 @@ class FacultyAttendanceTest extends TestCase
         $response = $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment));
 
-        $response->assertRedirect()->assertSessionHas('info', 'This student is already marked as Dropped.');
+        $response->assertRedirect()->assertSessionHas('info', 'This student is already marked as dropped.');
         $this->assertSame(1, $this->enrollment->droppingTransactions()->count());
     }
 
@@ -1511,7 +1511,7 @@ class FacultyAttendanceTest extends TestCase
         $osaUser = User::factory()->osaStaff()->create();
         $this->actingAs($osaUser)
             ->get(route('osa.archive.drops'))
-            ->assertSee('Instructor referral')
+            ->assertSee('Faculty referral')
             ->assertSee('The student has a personal circumstance requiring OSA support.');
     }
 
@@ -1797,8 +1797,8 @@ class FacultyAttendanceTest extends TestCase
                     $this->assertSame(3, $dropCounts['2025-0004']);
                     $this->assertSame(3, $unexcusedDropCounts['2025-0004']);
                     $this->assertSame(['Awaiting student request'], $dropStatuses['2025-0001']);
-                    $this->assertSame(['Excused', 'Unexcused'], $dropStatuses['2025-0002']);
-                    $this->assertSame(['Excused', 'Unexcused', 'Fully Dropped'], $dropStatuses['2025-0003']);
+                    $this->assertSame(['Excused', 'Not excused'], $dropStatuses['2025-0002']);
+                    $this->assertSame(['Excused', 'Not excused', 'Rejected'], $dropStatuses['2025-0003']);
 
                     return true;
                 });

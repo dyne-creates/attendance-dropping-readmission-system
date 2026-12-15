@@ -61,7 +61,7 @@ class FacultyCourseArchiveTest extends TestCase
         $this->actingAs($faculty->user)
             ->get(route('faculty.courses.edit', $course))
             ->assertOk()
-            ->assertSee('Archive Subject')
+            ->assertSee('Archive subject')
             ->assertDontSee('Delete Subject');
     }
 
@@ -76,7 +76,7 @@ class FacultyCourseArchiveTest extends TestCase
             ->get(route('faculty.subjects'))
             ->assertSee('AGLDEV1')
             ->assertDontSee(route('faculty.courses.enrollments.store', $archivedCourse))
-            ->assertSee('Archived Classes')
+            ->assertSee('Archived classes')
             ->assertSee('AGLDEV2')
             ->assertSee(route('faculty.courses.restore', $archivedCourse));
 
@@ -103,7 +103,7 @@ class FacultyCourseArchiveTest extends TestCase
         $this->actingAs($faculty->user)
             ->get(route('faculty.subjects'))
             ->assertSee('AGLDEV1')
-            ->assertDontSee('Archived Classes');
+            ->assertDontSee('Archived classes');
     }
 
     public function test_faculty_cannot_archive_another_facultys_subject(): void

@@ -54,26 +54,26 @@ class OsaReportTest extends TestCase
         $response = $this->actingAs($osaUser)->get(route('osa.reports'));
 
         $response->assertOk();
-        $response->assertSee('Reports & Analytics');
-        $response->assertSee('Total Drops');
+        $response->assertSee('Reports and analytics');
+        $response->assertSee('Total drops');
         $response->assertSee('Referrals');
-        $response->assertSee('Readmission Requests');
-        $response->assertSee('Excused Cases');
-        $response->assertSee('Pending Cases');
-        $response->assertSee('Absence Hours');
+        $response->assertSee('Readmission requests');
+        $response->assertSee('Excused cases');
+        $response->assertSee('Pending cases');
+        $response->assertSee('Absence hours');
         $response->assertSee('chartDrops');
         $response->assertSee('chartExcused');
         $response->assertSee('chartTimeline');
         $response->assertSee('chartStatus');
         $response->assertSee('chartAbsence');
         $response->assertSee('valuesWithNoZeroBars');
-        $response->assertSee('Student Dropping Records');
-        $response->assertSee('View PDF Report');
+        $response->assertSee('Student dropping records');
+        $response->assertSee('Preview report');
         $response->assertDontSee('Export PDF');
         $response->assertSee('Quick range:');
         $response->assertSee('This month');
         $response->assertSee('All recorded history');
-        $response->assertSee('Apply Filters');
+        $response->assertSee('Apply filters');
         $response->assertSee('Reset');
         $response->assertSee('role="tablist"', false);
         $response->assertSee('data-report-tab="drops"', false);
@@ -108,16 +108,16 @@ class OsaReportTest extends TestCase
         // 3. Tab navigation shows different tables
         $responseReferrals = $this->actingAs($osaUser)->get(route('osa.reports', ['tab' => 'referrals']));
         $responseReferrals->assertOk();
-        $responseReferrals->assertSee('Faculty Referral Records');
+        $responseReferrals->assertSee('Faculty referral records');
         $responseReferrals->assertSee('Need intervention');
 
         $responseReadmissions = $this->actingAs($osaUser)->get(route('osa.reports', ['tab' => 'readmissions']));
         $responseReadmissions->assertOk();
-        $responseReadmissions->assertSeeText('Readmission Requests & Outcomes');
+        $responseReadmissions->assertSeeText('Readmission requests and outcomes');
 
         $responseAbsences = $this->actingAs($osaUser)->get(route('osa.reports', ['tab' => 'absences']));
         $responseAbsences->assertOk();
-        $responseAbsences->assertSeeText('Absence & Attendance Records');
+        $responseAbsences->assertSeeText('Absence and attendance records');
     }
 
     public function test_invalid_date_range_is_rejected_with_validation_error(): void
@@ -142,7 +142,7 @@ class OsaReportTest extends TestCase
         ]));
 
         $response->assertOk();
-        $response->assertSee('Pending Cases');
+        $response->assertSee('Pending cases');
     }
 
     public function test_pdf_report_includes_all_matching_dropping_records(): void
@@ -236,7 +236,7 @@ class OsaReportTest extends TestCase
             ->withArgs(static function (array $data) use ($reportData): bool {
                 $drops = collect($data['drops']);
 
-                return $data['generatedAt'] === 'November 7, 2026, 3:18 AM'
+                return $data['generatedAt'] === 'Nov 7, 2026, 3:18 AM'
                     && $data['filters']['program'] === 'BSIT'
                     && $drops->contains(
                         fn (object $drop): bool => $drop->student_number === $reportData['student1']->student_number
@@ -256,7 +256,7 @@ class OsaReportTest extends TestCase
 
         $this->get($viewerUrl)
             ->assertOk()
-            ->assertSee('November 7, 2026, 3:18 AM');
+            ->assertSee('Nov 7, 2026, 3:18 AM');
 
         $this->assertSame(
             '%PDF-preview',

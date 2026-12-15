@@ -6,12 +6,12 @@
 
     {{-- Subject Details --}}
     <section class="card p-5 sm:p-6 space-y-5" aria-labelledby="subject-details-heading">
-        <h2 id="subject-details-heading" class="text-base font-semibold">Subject Details</h2>
+        <h2 id="subject-details-heading" class="text-base font-semibold">Subject details</h2>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {{-- Course Name --}}
             <div class="sm:col-span-2">
-                <label for="course_name" class="field-label">Course Name</label>
+                <label for="course_name" class="field-label">Course name</label>
                 <input id="course_name" name="course_name" type="text"
                        value="{{ old('course_name', $course?->course_name) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required maxlength="255"
@@ -23,7 +23,7 @@
 
             {{-- Subject Code --}}
             <div>
-                <label for="subject_code" class="field-label">Subject Code</label>
+                <label for="subject_code" class="field-label">Subject code</label>
                 <input id="subject_code" name="subject_code" type="text"
                        value="{{ old('subject_code', $course?->subject_code) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required maxlength="50"
@@ -47,7 +47,7 @@
 
             {{-- Hours per Week --}}
             <div>
-                <label for="hours_per_week" class="field-label">Hours per Week</label>
+                <label for="hours_per_week" class="field-label">Hours per week</label>
                 <input id="hours_per_week" name="hours_per_week" type="number" min="1" max="40"
                        value="{{ old('hours_per_week', $course?->hours_per_week ?? 3) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required />
@@ -58,7 +58,7 @@
 
             {{-- Total Semester Hours --}}
             <div>
-                <label for="total_semester_hours" class="field-label">Total Semester Hours</label>
+                <label for="total_semester_hours" class="field-label">Total semester hours</label>
                 <input id="total_semester_hours" name="total_semester_hours" type="number" min="1" max="999" step="0.5"
                        value="{{ old('total_semester_hours', $course ? (float) $course->total_semester_hours : 54) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required />
@@ -69,7 +69,7 @@
 
             {{-- School Year --}}
             <div class="sm:col-span-2">
-                <label for="school_year_id" class="field-label">School Year / Semester</label>
+                <label for="school_year_id" class="field-label">School year / semester</label>
                 <select id="school_year_id" name="school_year_id" class="input mt-1 w-full text-gray-900 dark:text-gray-900" required>
                     @foreach ($schoolYears as $sy)
                         <option value="{{ $sy->school_year_id }}"
@@ -89,12 +89,12 @@
     <section class="card p-5 sm:p-6 space-y-4" aria-labelledby="schedule-heading">
         <div class="flex items-center justify-between gap-3">
             <div>
-                <h2 id="schedule-heading" class="text-base font-semibold">Schedule Slots</h2>
+                <h2 id="schedule-heading" class="text-base font-semibold">Schedule slots</h2>
                 <p class="muted text-xs mt-0.5">Add meeting days, times, and rooms for this subject.</p>
             </div>
             <button type="button" @click="addSlot()"
-                    class="btn btn-secondary text-xs px-3 py-1.5 shrink-0">
-                + Add Slot
+                    class="btn btn-secondary btn-sm shrink-0">
+                + Add slot
             </button>
         </div>
 
@@ -118,14 +118,14 @@
 
                     {{-- Start Time --}}
                     <div class="col-span-5 sm:col-span-3">
-                        <label class="field-label text-[11px]">Start Time</label>
+                        <label class="field-label text-[11px]">Start time</label>
                         <input type="time" :name="`schedules[${idx}][start_time]`" x-model="slot.start_time"
                                class="input mt-1 w-full text-sm text-gray-900 dark:text-gray-900" required />
                     </div>
 
                     {{-- End Time --}}
                     <div class="col-span-5 sm:col-span-3">
-                        <label class="field-label text-[11px]">End Time</label>
+                        <label class="field-label text-[11px]">End time</label>
                         <input type="time" :name="`schedules[${idx}][end_time]`" x-model="slot.end_time"
                                class="input mt-1 w-full text-sm text-gray-900 dark:text-gray-900" required />
                     </div>
@@ -141,8 +141,9 @@
                     <div class="col-span-2 sm:col-span-1 flex items-end pb-0.5">
                         <button type="button" @click="removeSlot(idx)"
                                 class="w-full h-9 flex items-center justify-center rounded text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-800 transition-colors"
+                                aria-label="Remove slot"
                                 title="Remove slot">
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                             </svg>
                         </button>
@@ -151,7 +152,7 @@
             </template>
 
             <p x-show="slots.length === 0" class="text-sm muted text-center py-4">
-                No schedule slots added yet. Click "+ Add Slot" to add one.
+                No schedule slots added yet. Select "+ Add slot" to add one.
             </p>
         </div>
 
@@ -161,10 +162,10 @@
     </section>
 
     {{-- Actions --}}
-    <div class="flex items-center gap-3">
-        <button type="submit" class="btn btn-primary">Save Subject</button>
+    <div class="flex items-center justify-end gap-3">
         <a href="{{ route('faculty.dashboard', $course ? ['course_id' => $course->course_id] : []) }}"
            class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save subject</button>
     </div>
 </div>
 

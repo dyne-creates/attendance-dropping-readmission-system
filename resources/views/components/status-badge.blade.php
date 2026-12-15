@@ -9,7 +9,7 @@
         'Approved' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-800 dark:text-emerald-100',
         'Pending' => 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100',
         'Rejected' => 'bg-rose-100 text-rose-800 dark:bg-rose-800 dark:text-rose-100',
-        'Permanent Drop' => 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100',
+        'Permanent drop' => 'bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100',
     ];
     $class = $styles[$status] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100';
 @endphp

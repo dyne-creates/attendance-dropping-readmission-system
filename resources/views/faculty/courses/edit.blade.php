@@ -3,17 +3,18 @@
         <div class="flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <a href="{{ route('faculty.dashboard', ['course_id' => $course->course_id]) }}"
+                   aria-label="Back to attendance"
                    class="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors">
-                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                     </svg>
                 </a>
                 <div>
                     <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                        {{ $course->subject_code }} &bull; Sec {{ $course->section }}
+                        {{ $course->subject_code }} &bull; Section {{ $course->section }}
                     </p>
                     <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                        Edit Subject
+                        Edit subject
                     </h1>
                 </div>
             </div>
@@ -24,7 +25,7 @@
                     @csrf
                     <button type="submit"
                             class="btn btn-secondary btn-sm">
-                        Archive Subject
+                        Archive subject
                     </button>
                 </form>
             </div>

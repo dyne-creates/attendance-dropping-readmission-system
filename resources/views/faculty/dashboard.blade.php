@@ -55,7 +55,7 @@
             <div>
                 <div class="flex items-center gap-2">
                     <span class="text-xs text-gray-500 dark:text-gray-400 font-medium tracking-wide">
-                        {{ $selectedCourse ? $selectedCourse->course_name : 'Faculty Portal' }}
+                        {{ $selectedCourse ? $selectedCourse->course_name : 'Faculty portal' }}
                     </span>
                 </div>
                 <h1 class="text-3xl md:text-4xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
@@ -144,8 +144,8 @@
                     <p class="muted mt-1 text-sm">Create a subject manually or import a Blackboard class list to get started.</p>
                 </div>
                 <div class="flex flex-wrap justify-center gap-2">
-                    <a href="{{ route('faculty.courses.import') }}" class="btn btn-primary">Import Class List</a>
-                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-secondary">Add Subject</a>
+                    <a href="{{ route('faculty.courses.import') }}" class="btn btn-primary">Import class list</a>
+                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-secondary">Add subject</a>
                 </div>
             </div>
         @else
@@ -190,7 +190,7 @@
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="font-semibold text-gray-700 dark:text-gray-300">
-                                {{ $selectedCourse->subject_code }} Schedule:
+                                {{ $selectedCourse->subject_code }} schedule:
                             </span>
                             @foreach ($selectedCourse->schedules as $sch)
                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-gray-100 dark:bg-gray-700/60 text-gray-800 dark:text-gray-200 font-medium">
@@ -210,15 +210,15 @@
                             <span>&bull;</span>
                             <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $enrollmentRows->count() }} enrolled</span>
                             <a href="{{ route('faculty.courses.schedules.create', $selectedCourse) }}"
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium shadow-xs">
-                                + Add Schedule Slot
+                               class="btn btn-secondary btn-sm">
+                                + Add schedule slot
                             </a>
                             <a href="{{ route('faculty.courses.edit', $selectedCourse) }}"
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors font-medium shadow-xs">
-                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                               class="btn btn-secondary btn-sm">
+                                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
                                 </svg>
-                                Edit Subject
+                                Edit subject
                             </a>
                         </div>
                     </div>
@@ -228,12 +228,12 @@
                         <span class="text-xs text-gray-400 dark:text-gray-500 italic">No schedule set for this subject.</span>
                         <div class="flex items-center gap-2">
                             <a href="{{ route('faculty.courses.schedules.create', $selectedCourse) }}"
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-xs font-medium shadow-xs">
-                                + Add Schedule Slot
+                               class="btn btn-secondary btn-sm">
+                                + Add schedule slot
                             </a>
                             <a href="{{ route('faculty.courses.edit', $selectedCourse) }}"
-                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors text-xs font-medium shadow-xs">
-                                Edit Subject
+                               class="btn btn-secondary btn-sm">
+                                Edit subject
                             </a>
                         </div>
                     </div>
@@ -367,7 +367,7 @@
                         </svg>
                     </a>
 
-                    <div class="relative group cursor-pointer text-center px-4" title="Click to change date">
+                    <div class="relative group cursor-pointer text-center px-4" title="Change date">
                         <h2 class="text-3xl md:text-4xl font-light text-gray-800 dark:text-gray-100 tracking-wide select-none">
                             {{ $isToday ? 'Today' : \Carbon\Carbon::parse($selectedDate)->format('M j, Y') }}
                         </h2>
@@ -379,7 +379,8 @@
                         <input type="date" value="{{ $selectedDate }}"
                                onchange="window.location.href='{{ route('faculty.dashboard') }}?course_id={{ $selectedCourse->course_id }}&tab=meeting&date=' + this.value"
                                class="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                               title="Click to jump to another date">
+                               aria-label="Select a date"
+                               title="Select a date">
                     </div>
 
                     <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $nextDate, 'tab' => 'meeting']) }}"
@@ -450,7 +451,7 @@
                     <label class="space-y-1 text-xs font-medium">
                         Search students
                         <input type="search" x-model.debounce.150ms="meetingSearch"
-                               placeholder="Name or student number" class="field mt-1">
+                               placeholder="Name or student ID" class="field mt-1">
                     </label>
                     <label class="space-y-1 text-xs font-medium">
                         Attendance status
@@ -485,7 +486,7 @@
                                         @if ($canCheckAttendance)
                                             @click="markAll('present')"
                                         @endif
-                                        title="{{ $canCheckAttendance ? 'Click to mark all as Present' : 'No class is scheduled for this date' }}">
+                                        title="{{ $canCheckAttendance ? 'Mark all as present' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-emerald-700 dark:group-hover:text-emerald-400">Present</span>
                                     </th>
 
@@ -498,7 +499,7 @@
                                         @if ($canCheckAttendance)
                                             @click="markAll('late')"
                                         @endif
-                                        title="{{ $canCheckAttendance ? 'Click to mark all as Late' : 'No class is scheduled for this date' }}">
+                                        title="{{ $canCheckAttendance ? 'Mark all as late' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-amber-700 dark:group-hover:text-amber-400">Late</span>
                                     </th>
 
@@ -511,7 +512,7 @@
                                         @if ($canCheckAttendance)
                                             @click="markAll('absent')"
                                         @endif
-                                        title="{{ $canCheckAttendance ? 'Click to mark all as Absent' : 'No class is scheduled for this date' }}">
+                                        title="{{ $canCheckAttendance ? 'Mark all as absent' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-rose-700 dark:group-hover:text-rose-400">Absent</span>
                                     </th>
 
@@ -524,7 +525,7 @@
                                         @if ($canCheckAttendance)
                                             @click="markAll('excused')"
                                         @endif
-                                        title="{{ $canCheckAttendance ? 'Click to mark all as Excused' : 'No class is scheduled for this date' }}">
+                                        title="{{ $canCheckAttendance ? 'Mark all as excused' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-slate-700 dark:group-hover:text-slate-300">Excused</span>
                                     </th>
                                     <th scope="col" class="sticky right-0 z-30 bg-slate-100 dark:bg-slate-900 py-4 px-3 text-center font-medium text-sm border-l border-gray-300 dark:border-gray-600 min-w-[6rem]">
@@ -562,7 +563,7 @@
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'present', @js($student->fullName))"
                                             @endif
-                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as Present' : 'Attendance entry is disabled without a scheduled class') }}">
+                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as present' : 'Attendance entry is disabled without a scheduled class') }}">
                                             <svg class="h-5 w-5 mx-auto"
                                                  :class="studentStatuses[{{ $index }}] === 'present' ? 'text-gray-900 dark:text-gray-100 stroke-[2.4]' : 'text-gray-400 dark:text-gray-500 stroke-[1.8]'"
                                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -579,7 +580,7 @@
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'late', @js($student->fullName))"
                                             @endif
-                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as Late' : 'Attendance entry is disabled without a scheduled class') }}">
+                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as late' : 'Attendance entry is disabled without a scheduled class') }}">
                                             <svg class="h-5 w-5 mx-auto"
                                                  :class="studentStatuses[{{ $index }}] === 'late' ? 'text-gray-900 dark:text-gray-100 stroke-[2.4]' : 'text-gray-400 dark:text-gray-500 stroke-[1.8]'"
                                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -597,14 +598,14 @@
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'absent', @js($student->fullName))"
                                             @endif
-                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as Absent' : 'Attendance entry is disabled without a scheduled class') }}">
+                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as absent' : 'Attendance entry is disabled without a scheduled class') }}">
                                             <svg class="h-5 w-5 mx-auto"
                                                  :class="studentStatuses[{{ $index }}] === 'absent' ? 'text-gray-900 dark:text-gray-100 stroke-[2.4]' : 'text-gray-400 dark:text-gray-500 stroke-[1.8]'"
                                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                                             </svg>
                                             <div x-show="studentStatuses[{{ $index }}] === 'absent'" x-cloak class="mt-1 flex items-center justify-center gap-1 text-[11px] text-gray-500 tabular-nums">
-                                                <span x-text="studentHours[{{ $index }}] + 'h'"></span>
+                                                <span x-text="studentHours[{{ $index }}] + ' hrs'"></span>
                                                 @if ($canRecordStudentAttendance)
                                                     <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, 0.5, @js($student->fullName))" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200" title="Add 0.5 hour">+</button>
                                                     <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, -0.5, @js($student->fullName))" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200" title="Subtract 0.5 hour">-</button>
@@ -621,7 +622,7 @@
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'excused', @js($student->fullName))"
                                             @endif
-                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as Excused' : 'Attendance entry is disabled without a scheduled class') }}">
+                                            title="{{ $isDropped ? 'Student is dropped and cannot be marked until readmission is processed' : ($canCheckAttendance ? 'Mark '.$student->fullName.' as excused' : 'Attendance entry is disabled without a scheduled class') }}">
                                             <svg class="h-5 w-5 mx-auto"
                                                  :class="studentStatuses[{{ $index }}] === 'excused' ? 'text-gray-900 dark:text-gray-100 stroke-[2.4]' : 'text-gray-400 dark:text-gray-500 stroke-[1.8]'"
                                                  fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -649,7 +650,7 @@
                                                         </button>
                                                     </div>
                                                     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                                                        <dt class="text-gray-500 dark:text-gray-400">Student number</dt>
+                                                        <dt class="text-gray-500 dark:text-gray-400">Student ID</dt>
                                                         <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->student_number }}</dd>
                                                         <dt class="text-gray-500 dark:text-gray-400">Program / year</dt>
                                                         <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->program ?: 'Not set' }} / {{ $student->year_level ?? 'Not set' }}</dd>
@@ -787,22 +788,22 @@
                             <span class="font-semibold text-gray-500 uppercase tracking-wider text-[11px]">Today:</span>
                             <span class="inline-flex items-center gap-1.5 font-medium text-emerald-800 dark:text-emerald-300">
                                 <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                                <span x-text="countStatus('present')"></span> Present
+                                <span x-text="countStatus('present')"></span> present
                             </span>
                             <span class="inline-flex items-center gap-1.5 font-medium text-amber-800 dark:text-amber-300">
                                 <span class="h-2 w-2 rounded-full bg-amber-500"></span>
-                                <span x-text="countStatus('late')"></span> Late
+                                <span x-text="countStatus('late')"></span> late
                             </span>
                             <span class="inline-flex items-center gap-1.5 font-medium text-rose-800 dark:text-rose-300">
                                 <span class="h-2 w-2 rounded-full bg-rose-500"></span>
-                                <span x-text="countStatus('absent')"></span> Absent
+                                <span x-text="countStatus('absent')"></span> absent
                             </span>
                             <span class="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
                                 <span class="h-2 w-2 rounded-full bg-slate-400"></span>
-                                <span x-text="countStatus('excused')"></span> Excused
+                                <span x-text="countStatus('excused')"></span> excused
                             </span>
                             <span class="text-gray-400 dark:text-gray-500">
-                                / {{ $enrollmentRows->count() }} Total
+                                / {{ $enrollmentRows->count() }} total
                             </span>
                         </div>
 
@@ -903,7 +904,7 @@
                                                     'bb-header-active' => $d['is_selected'],
                                                     'bg-white dark:bg-gray-800 font-medium text-gray-700 dark:text-gray-300' => ! $d['is_selected']
                                                 ])
-                                                title="{{ $d['full_label'] }} - Click to switch meeting"
+                                                title="{{ $d['full_label'] }} — Select to switch meeting"
                                                     @if ($d['can_record_attendance'])
                                                         @contextmenu.prevent="openMeetingMenu($event, @js($d['column_key']))"
                                                     @endif>
@@ -993,7 +994,7 @@
                                                                 </summary>
                                                                 <div class="mt-2 w-64 max-w-full rounded-lg border border-gray-200 bg-white p-3 text-[11px] shadow-lg dark:border-gray-700 dark:bg-gray-800">
                                                                     <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                                                                        <dt class="text-gray-500 dark:text-gray-400">Student number</dt>
+                                                                        <dt class="text-gray-500 dark:text-gray-400">Student ID</dt>
                                                                         <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->student_number }}</dd>
                                                                         <dt class="text-gray-500 dark:text-gray-400">Program / year</dt>
                                                                         <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->program ?: 'Not set' }} / {{ $student->year_level ?? 'Not set' }}</dd>
@@ -1080,7 +1081,7 @@
                                                     @if ($canRecordCellAttendance)
                                                         @click="openCellModal({{ $enrollmentId }}, @js($student->fullName), @js($d['date']), @js($d['header_label']), @js($d['schedule_id']), @js($cellStatus), @js($hoursAbsent), @js($remarks), {{ $d['session_hours'] }})"
                                                     @endif
-                                                    title="{{ $student->fullName }} ({{ $d['full_label'] }}{{ $d['schedule_label'] ? ' · '.$d['schedule_label'] : '' }}): {{ $cellStatus ? ucfirst($cellStatus) : 'Unrecorded' }}{{ $isDropped ? ' - Student is dropped and cannot be marked until readmission is processed' : ($d['can_record_attendance'] ? ' - Click to edit' : ' - No scheduled class') }}">
+                                                    title="{{ $student->fullName }} ({{ $d['full_label'] }}{{ $d['schedule_label'] ? ' · '.$d['schedule_label'] : '' }}): {{ $cellStatus ? ucfirst($cellStatus) : 'Unrecorded' }}{{ $isDropped ? ' - Student is dropped and cannot be marked until readmission is processed' : ($d['can_record_attendance'] ? ' — Select to edit' : ' - No scheduled class') }}">
 
                                                     @if ($cellStatus === 'present')
                                                         <div class="flex flex-col items-center justify-center">
@@ -1104,7 +1105,7 @@
                                                             <span class="text-xs text-gray-700 dark:text-gray-300 font-medium mt-0.5">
                                                                 Absent
                                                                 @if ($hoursAbsent !== null && (float) $hoursAbsent !== (float) $sessionHours)
-                                                                    <span class="text-[10px] text-gray-500">({{ $hoursAbsent }}h)</span>
+                                                                    <span class="text-[10px] text-gray-500">({{ $hoursAbsent }} hrs)</span>
                                                                 @endif
                                                             </span>
                                                         </div>
@@ -1158,7 +1159,7 @@
                                                             </button>
                                                         </div>
                                                         <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                                                            <dt class="text-gray-500 dark:text-gray-400">Student number</dt>
+                                                            <dt class="text-gray-500 dark:text-gray-400">Student ID</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->student_number }}</dd>
                                                             <dt class="text-gray-500 dark:text-gray-400">Program / year</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->program ?: 'Not set' }} / {{ $student->year_level ?? 'Not set' }}</dd>
@@ -1184,7 +1185,7 @@
                                                                 <p class="text-gray-600 dark:text-gray-300">
                                                                     Absence-equivalent hours:
                                                                     <span x-text="Number(studentScores[{{ $enrollmentId }}].absent_hours).toFixed(2)">{{ number_format($row['absent_hours'], 2) }}</span>
-                                                                    / {{ number_format($row['weekly_drop_threshold_hours'], 2) }}h
+                                                                    / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} hrs
                                                                 </p>
                                                                 <div x-show="studentScores[{{ $enrollmentId }}].is_drop_eligible" x-cloak class="mt-1">
                                                                     <p x-show="!studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
@@ -1287,7 +1288,7 @@
                         </div>
 
                         <div class="px-6 py-3 bg-gray-50/80 dark:bg-gray-800/80 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <p>Click cells on scheduled class dates to update marks. Overall score recalculates using Blackboard attendance weights.</p>
+                            <p>Select cells on scheduled class dates to update marks. Overall score recalculates using Blackboard attendance weights.</p>
                             <span class="font-medium">{{ $enrollmentRows->count() }} students enrolled</span>
                         </div>
                     </div>
@@ -1387,7 +1388,7 @@
 
                 <div class="p-5 space-y-4 text-xs">
                     <div>
-                        <label class="field-label mb-2">Attendance Status</label>
+                        <label class="field-label mb-2">Attendance status</label>
                         <div class="grid grid-cols-2 gap-2">
                             <button type="button"
                                     class="bb-status-btn py-2 text-xs"
@@ -1417,21 +1418,21 @@
                     </div>
 
                     <div x-show="cellData.status === 'absent'" x-cloak class="border-t pt-3 space-y-2">
-                        <label class="field-label">Hours Absent</label>
+                        <label class="field-label">Hours absent</label>
                         <div class="flex items-center gap-2">
                             <input type="number" step="0.5" min="0.5" max="24"
                                    x-model="cellData.hoursAbsent"
                                    class="field py-1 px-2 w-20 text-center font-bold text-xs">
                             <span class="muted text-xs">hours</span>
                             <div class="flex items-center gap-1 ml-auto">
-                                <button type="button" @click="cellData.hoursAbsent = 1.0" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2">1h</button>
-                                <button type="button" @click="cellData.hoursAbsent = cellData.defaultSessionHours" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2" x-text="cellData.defaultSessionHours + 'h'"></button>
+                                <button type="button" @click="cellData.hoursAbsent = 1.0" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2">1 hr</button>
+                                <button type="button" @click="cellData.hoursAbsent = cellData.defaultSessionHours" class="btn btn-secondary btn-sm text-[11px] py-0.5 px-2" x-text="cellData.defaultSessionHours + ' hrs'"></button>
                             </div>
                         </div>
                     </div>
 
                     <div class="border-t pt-3">
-                        <label class="field-label">Remarks / Note</label>
+                        <label class="field-label">Remarks / note</label>
                         <input type="text" x-model="cellData.remarks" placeholder="Optional notes…" class="field py-1 text-xs">
                     </div>
                 </div>
@@ -1804,8 +1805,7 @@
                         return data;
                     })
                     .then(data => {
-                        const label = targetStatus.charAt(0).toUpperCase() + targetStatus.slice(1);
-                        this.showToast(`Marked eligible students as ${label}`);
+                        this.showToast(`Marked eligible students as ${targetStatus}.`);
                         const url = new URL(window.location.href);
                         url.searchParams.set('date', this.selectedMeetingDate);
                         url.searchParams.set('tab', config.activeTab);
@@ -1940,7 +1940,7 @@
                         </div>`;
                     }
                     if (status === 'absent') {
-                        const hrsText = hoursAbsent !== null && hoursAbsent !== undefined ? `<span class="text-[10px] text-gray-500">(${hoursAbsent}h)</span>` : '';
+                        const hrsText = hoursAbsent !== null && hoursAbsent !== undefined ? `<span class="text-[10px] text-gray-500">(${hoursAbsent} hrs)</span>` : '';
                         return `<div class="flex flex-col items-center justify-center">
                             <svg class="h-5 w-5 text-gray-800 dark:text-gray-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                             <span class="text-xs text-gray-700 dark:text-gray-300 font-medium mt-0.5">Absent ${hrsText}</span>
@@ -2002,7 +2002,7 @@
 
                             this.applyAttendanceStats(enrollmentId, data.stats);
 
-                            this.showToast(`Updated ${studentName} to ${data.record.status.toUpperCase()}`);
+                            this.showToast(`Updated ${studentName} to ${data.record.status}.`);
                         } else {
                             window.showAppAlert(data.error || Object.values(data.errors || {}).flat()[0] || data.message || 'Failed to save mark.', 'Attendance update failed');
                         }

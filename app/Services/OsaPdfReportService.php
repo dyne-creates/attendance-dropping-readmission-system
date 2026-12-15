@@ -107,7 +107,7 @@ namespace App\Services {
                     'default_font' => 'sans-serif',
                 ]);
 
-                $mpdf->SetTitle('OSA Attendance, Dropping and Readmission Report');
+                $mpdf->SetTitle('OSA attendance, dropping, and readmission report');
                 $mpdf->SetAuthor('University of Baguio - Office of Student Affairs');
                 $mpdf->SetCreator('ADRS System');
 

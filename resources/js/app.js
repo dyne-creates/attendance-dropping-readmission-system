@@ -20,7 +20,7 @@ Alpine.data('appDialogs', () => ({
 
     openAppDialog(detail) {
         this.dialogType = detail.type || 'alert';
-        this.dialogTitle = detail.title || (this.dialogType === 'confirm' ? 'Please confirm' : 'Notice');
+        this.dialogTitle = detail.title || (this.dialogType === 'confirm' ? 'Confirm action' : 'Notice');
         this.dialogMessage = detail.message || '';
         this.pendingForm = detail.form || null;
         this.pendingSubmitter = detail.submitter || null;
@@ -87,7 +87,7 @@ window.showAppAlert = (message, title = 'Notice') => {
     }));
 };
 
-window.showAppConfirm = (message, action, title = 'Please confirm') => {
+window.showAppConfirm = (message, action, title = 'Confirm action') => {
     window.dispatchEvent(new CustomEvent('app-dialog', {
         detail: { type: 'confirm', message, action, title },
     }));

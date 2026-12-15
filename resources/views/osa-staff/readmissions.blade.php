@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Review"
-            title="Readmission Requests"
+            title="Readmission requests"
             description="Review and process student readmission requests."
         />
     </x-slot>
@@ -17,7 +17,7 @@
                     <span class="badge badge-neutral">{{ count($requests) }} pending</span>
                 </div>
                 <a href="{{ route('osa.readmissions.export') }}" class="btn btn-secondary btn-sm">
-                    Export all to Excel
+                    Download Excel
                 </a>
             </div>
 
@@ -58,7 +58,7 @@
                                         <span class="badge badge-danger">Permanent · {{ $request->absence_hours_at_drop }} hrs</span>
                                         <p class="mt-1 text-xs muted">OSA may still review readmission.</p>
                                     @elseif ($request->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                        <span class="badge badge-neutral">Instructor referral</span>
+                                        <span class="badge badge-neutral">Faculty referral</span>
                                     @else
                                         <span class="badge badge-warning">Accumulated hours · {{ $request->absence_hours_at_drop }} hrs</span>
                                     @endif
@@ -72,7 +72,9 @@
                                 <td><span class="badge badge-neutral">{{ strtoupper($request->channel) }}</span></td>
 
                                 <td class="text-right">
-                                    <a href="{{ route('osa.readmissions.show', $request->readmission_id) }}" class="btn btn-primary btn-sm">
+                                    <a href="{{ route('osa.readmissions.show', $request->readmission_id) }}"
+                                       class="btn btn-primary btn-sm"
+                                       aria-label="Review request for {{ $request->first_name }} {{ $request->last_name }}">
                                         Review
                                     </a>
                                 </td>

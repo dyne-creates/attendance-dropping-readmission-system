@@ -21,7 +21,7 @@ class AuthenticationTest extends TestCase
             ->assertSee('name="username"', false)
             ->assertSee('Password')
             ->assertSee('Remember me')
-            ->assertSee('Log in')
+            ->assertSee('Sign in')
             ->assertSee('Sign in with Google')
             ->assertSee('Sign up with username or Google')
             ->assertSee(route('google.redirect', ['intent' => 'login']), false)

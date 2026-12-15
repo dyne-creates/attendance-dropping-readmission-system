@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Office of Student Affairs"
-            title="Reports & Analytics"
+            title="Reports and analytics"
             description="Institutional statistics, trends, and records for student drops, readmissions, and absences."
         />
     </x-slot>
@@ -18,10 +18,10 @@
             $chips = [];
             if (! empty($filters['school_year_id'])) {
                 $syOpt = collect($filterOptions['school_years'])->firstWhere('school_year_id', (int) $filters['school_year_id']);
-                $chips['School Year'] = $syOpt ? $syOpt->year_label.' ('.$syOpt->semester.')' : '#'.$filters['school_year_id'];
+                $chips['School year'] = $syOpt ? $syOpt->year_label.' ('.$syOpt->semester.')' : '#'.$filters['school_year_id'];
             }
             if (! empty($filters['program'])) { $chips['Program'] = $filters['program']; }
-            if (! empty($filters['year_level'])) { $chips['Year Level'] = 'Year '.$filters['year_level']; }
+            if (! empty($filters['year_level'])) { $chips['Year level'] = 'Year '.$filters['year_level']; }
             if (! empty($filters['section'])) { $chips['Section'] = $filters['section']; }
             if (! empty($filters['faculty_id'])) {
                 $facOpt = collect($filterOptions['faculty'])->firstWhere('faculty_id', (int) $filters['faculty_id']);
@@ -32,11 +32,11 @@
             }
 
             if ($startDate && $endDate) {
-                $scopeLabel = $startDate->format('M d, Y').' to '.$endDate->format('M d, Y');
+                $scopeLabel = $startDate->format('M j, Y').' to '.$endDate->format('M j, Y');
             } elseif ($startDate) {
-                $scopeLabel = 'From '.$startDate->format('M d, Y');
+                $scopeLabel = 'From '.$startDate->format('M j, Y');
             } elseif ($endDate) {
-                $scopeLabel = 'Through '.$endDate->format('M d, Y');
+                $scopeLabel = 'Through '.$endDate->format('M j, Y');
             } else {
                 $scopeLabel = 'All recorded history';
             }
@@ -59,7 +59,7 @@
                 {{-- Always visible: the four filters OSA uses most --}}
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
-                        <label for="school_year_id" class="field-label">School Year & Semester</label>
+                        <label for="school_year_id" class="field-label">School year and semester</label>
                         <select id="school_year_id" name="school_year_id" class="field mt-1">
                             <option value="">All school years</option>
                             @foreach ($filterOptions['school_years'] as $sy)
@@ -81,13 +81,13 @@
                     </div>
 
                     <div>
-                        <label for="date_from" class="field-label">Date From</label>
+                        <label for="date_from" class="field-label">Date from</label>
                         <input id="date_from" name="date_from" type="date" value="{{ $filters['date_from'] ?? '' }}" class="field mt-1" />
                         @error('date_from') <p class="field-error mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label for="date_to" class="field-label">Date To</label>
+                        <label for="date_to" class="field-label">Date to</label>
                         <input id="date_to" name="date_to" type="date" value="{{ $filters['date_to'] ?? '' }}" class="field mt-1" />
                         @error('date_to') <p class="field-error mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -106,7 +106,7 @@
                 <div x-show="more" x-cloak x-transition class="space-y-4 border-t pt-4">
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div>
-                            <label for="year_level" class="field-label">Year Level</label>
+                            <label for="year_level" class="field-label">Year level</label>
                             <select id="year_level" name="year_level" class="field mt-1">
                                 <option value="">All year levels</option>
                                 @foreach ($filterOptions['year_levels'] as $yl)
@@ -124,7 +124,7 @@
                             </select>
                         </div>
                         <div>
-                            <label for="faculty_id" class="field-label">Faculty Member</label>
+                            <label for="faculty_id" class="field-label">Faculty member</label>
                             <select id="faculty_id" name="faculty_id" class="field mt-1">
                                 <option value="">All faculty</option>
                                 @foreach ($filterOptions['faculty'] as $f)
@@ -163,7 +163,7 @@
 
                     <div class="flex items-center gap-2">
                         <a href="{{ route('osa.reports') }}" class="btn btn-secondary btn-sm">Reset</a>
-                        <button type="submit" class="btn btn-primary btn-sm px-6">Apply Filters</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-6">Apply filters</button>
                     </div>
                 </div>
             </form>
@@ -177,21 +177,21 @@
                 @foreach ($chips as $chipLabel => $chipValue)
                     <span class="rounded-full border px-2.5 py-0.5"><span class="muted">{{ $chipLabel }}:</span> <span class="font-medium">{{ $chipValue }}</span></span>
                 @endforeach
-                <span class="muted">&bull; as of {{ $reportGeneratedAt->format('M d, Y h:i A') }}</span>
+                <span class="muted">&bull; as of {{ $reportGeneratedAt->format('M j, Y, g:i A') }}</span>
             </div>
 
             <button type="button" id="generatePdfBtn" onclick="generateReportPdf()" class="btn btn-primary btn-sm inline-flex shrink-0 items-center justify-center gap-1.5">
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span data-label>View PDF Report</span>
+                <span data-label>Preview report</span>
             </button>
         </div>
 
         {{-- Summary Statistics Grid --}}
-        <section aria-label="Summary Statistics" class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">
+        <section aria-label="Summary statistics" class="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">
             <div class="card report-kpi p-4">
-                <p class="muted text-xs font-medium uppercase tracking-wider">Total Drops</p>
+                <p class="muted text-xs font-medium uppercase tracking-wider">Total drops</p>
                 <p class="mt-2 text-2xl font-bold tabular-nums">{{ $summary['total_drops'] }}</p>
                 <p class="muted mt-1 text-xs">{{ $summary['total_students_dropped'] }} distinct students</p>
             </div>
@@ -199,29 +199,29 @@
             <div class="card report-kpi p-4">
                 <p class="muted text-xs font-medium uppercase tracking-wider">Referrals</p>
                 <p class="mt-2 text-2xl font-bold tabular-nums">{{ $summary['total_referrals'] }}</p>
-                <p class="muted mt-1 text-xs">Instructor referrals</p>
+                <p class="muted mt-1 text-xs">Faculty referrals</p>
             </div>
 
             <div class="card report-kpi p-4">
-                <p class="muted text-xs font-medium uppercase tracking-wider">Readmission Requests</p>
+                <p class="muted text-xs font-medium uppercase tracking-wider">Readmission requests</p>
                 <p class="mt-2 text-2xl font-bold tabular-nums">{{ $summary['total_readmissions'] }}</p>
                 <p class="muted mt-1 text-xs">{{ $summary['distinct_readmission_students'] }} students applied</p>
             </div>
 
             <div class="card report-kpi p-4">
-                <p class="muted text-xs font-medium uppercase tracking-wider">Excused Cases</p>
+                <p class="muted text-xs font-medium uppercase tracking-wider">Excused cases</p>
                 <p class="mt-2 text-2xl font-bold text-green-600 dark:text-green-400 tabular-nums">{{ $summary['excused_cases'] }}</p>
                 <p class="muted mt-1 text-xs">{{ $summary['not_excused_cases'] }} unexcused</p>
             </div>
 
             <div class="card report-kpi p-4">
-                <p class="muted text-xs font-medium uppercase tracking-wider">Pending Cases</p>
+                <p class="muted text-xs font-medium uppercase tracking-wider">Pending cases</p>
                 <p class="mt-2 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">{{ $summary['pending_cases'] }}</p>
                 <p class="muted mt-1 text-xs">{{ $summary['approved_cases'] }} regular approved</p>
             </div>
 
             <div class="card report-kpi p-4">
-                <p class="muted text-xs font-medium uppercase tracking-wider">Absence Hours</p>
+                <p class="muted text-xs font-medium uppercase tracking-wider">Absence hours</p>
                 <p class="mt-2 text-2xl font-bold tabular-nums">{{ $summary['accumulated_absence_hours'] }}</p>
                 <p class="muted mt-1 text-xs">{{ $summary['tardiness_count'] }} lates recorded</p>
             </div>
@@ -233,7 +233,7 @@
                 {{-- Chart 1: Students by Number of Drops --}}
                 <div class="card report-chart-card p-5">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">1. Students by Number of Drops</h3>
+                        <h3 class="text-sm font-semibold">1. Students by number of drops</h3>
                         <span class="muted text-xs">Drop distribution</span>
                     </div>
                     <div class="h-64 relative">
@@ -244,7 +244,7 @@
                 {{-- Chart 2: Excused vs Unexcused Cases --}}
                 <div class="card report-chart-card p-5">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">2. Excused vs. Unexcused Cases</h3>
+                        <h3 class="text-sm font-semibold">2. Excused vs. unexcused cases</h3>
                         <span class="muted text-xs">Outcome ratio</span>
                     </div>
                     <div class="h-64 relative flex items-center justify-center">
@@ -255,7 +255,7 @@
                 {{-- Chart 3: Referral and Readmission Requests Over Time --}}
                 <div class="card report-chart-card p-5">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">3. Referrals & Readmission Requests Over Time</h3>
+                        <h3 class="text-sm font-semibold">3. Referrals and readmission requests over time</h3>
                         <span class="muted text-xs">Monthly breakdown</span>
                     </div>
                     <div class="h-64 relative">
@@ -266,7 +266,7 @@
                 {{-- Chart 4: Requests by Processing Status --}}
                 <div class="card report-chart-card p-5">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">4. Requests by Processing Status</h3>
+                        <h3 class="text-sm font-semibold">4. Requests by processing status</h3>
                         <span class="muted text-xs">Status categories</span>
                     </div>
                     <div class="h-64 relative">
@@ -277,7 +277,7 @@
                 {{-- Chart 5: Accumulated Absence Hours by Subject --}}
                 <div class="card report-chart-card p-5 lg:col-span-2">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">5. Accumulated Absence Hours by Subject Code</h3>
+                        <h3 class="text-sm font-semibold">5. Accumulated absence hours by subject code</h3>
                         <span class="muted text-xs">Top subjects by total absences</span>
                     </div>
                     <div class="h-64 relative">
@@ -288,10 +288,10 @@
         </section>
 
         {{-- Tabular Reports Section --}}
-        <section id="report-tables" class="card overflow-hidden" aria-label="Detailed Tabular Reports">
+        <section id="report-tables" class="card overflow-hidden" aria-label="Detailed tabular reports">
             {{-- Tabs Header --}}
             <div class="border-b bg-surface px-4 pt-3 sm:px-6">
-                <nav class="report-tab-nav -mb-px flex space-x-6 overflow-x-auto" role="tablist" aria-label="Report Tables">
+                <nav class="report-tab-nav -mb-px flex space-x-6 overflow-x-auto" role="tablist" aria-label="Report tables">
                     <button type="button" id="report-tab-drops" role="tab" aria-controls="report-panel-drops"
                        aria-selected="{{ $activeTab === 'drops' ? 'true' : 'false' }}" tabindex="{{ $activeTab === 'drops' ? '0' : '-1' }}"
                        data-report-tab="drops"
@@ -300,7 +300,7 @@
                            'border-red-600 text-red-600 dark:border-red-400 dark:text-red-400' => $activeTab === 'drops',
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400' => $activeTab !== 'drops',
                        ])>
-                        Student Dropping Records
+                        Student dropping records
                         <span class="ml-2 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
                             {{ $drops->total() }}
                         </span>
@@ -314,7 +314,7 @@
                            'border-red-600 text-red-600 dark:border-red-400 dark:text-red-400' => $activeTab === 'referrals',
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400' => $activeTab !== 'referrals',
                        ])>
-                        Faculty Referral Records
+                        Faculty referral records
                         <span class="ml-2 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
                             {{ $referrals->total() }}
                         </span>
@@ -328,7 +328,7 @@
                            'border-red-600 text-red-600 dark:border-red-400 dark:text-red-400' => $activeTab === 'readmissions',
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400' => $activeTab !== 'readmissions',
                        ])>
-                        Readmission Requests & Outcomes
+                        Readmission requests and outcomes
                         <span class="ml-2 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
                             {{ $readmissions->total() }}
                         </span>
@@ -342,7 +342,7 @@
                            'border-red-600 text-red-600 dark:border-red-400 dark:text-red-400' => $activeTab === 'absences',
                            'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400' => $activeTab !== 'absences',
                        ])>
-                        Absence & Attendance Records
+                        Absence and attendance records
                         <span class="ml-2 rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
                             {{ $absences->total() }}
                         </span>
@@ -359,14 +359,14 @@
                         <thead>
                             <tr>
                                 <th scope="col">Student ID</th>
-                                <th scope="col">Student Name</th>
-                                <th scope="col">Program & Year</th>
-                                <th scope="col">Course Offering</th>
-                                <th scope="col">Faculty Dropper</th>
-                                <th scope="col">Drop Number</th>
-                                <th scope="col">Case Type</th>
-                                <th scope="col">Absence Hours</th>
-                                <th scope="col">Date Processed</th>
+                                <th scope="col">Student name</th>
+                                <th scope="col">Program and year</th>
+                                <th scope="col">Course offering</th>
+                                <th scope="col">Faculty dropper</th>
+                                <th scope="col">Drop number</th>
+                                <th scope="col">Case type</th>
+                                <th scope="col">Absence hours</th>
+                                <th scope="col">Date processed</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -383,15 +383,15 @@
                                     <td class="text-center font-semibold">{{ $drop->sequence_in_cycle }}</td>
                                     <td>
                                         @if ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
-                                            <span class="badge badge-danger">Permanent Drop</span>
+                                            <span class="badge badge-danger">Permanent drop</span>
                                         @elseif ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                            <span class="badge badge-neutral">Instructor Referral</span>
+                                            <span class="badge badge-neutral">Faculty referral</span>
                                         @else
-                                            <span class="badge badge-warning">Weekly Hours Threshold</span>
+                                            <span class="badge badge-warning">Weekly hours threshold</span>
                                         @endif
                                     </td>
                                     <td class="tabular-nums">{{ $drop->absence_hours_at_drop }} hrs</td>
-                                    <td>{{ \Carbon\Carbon::parse($drop->drop_date)->format('M d, Y') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($drop->drop_date)->format('M j, Y') }}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -415,13 +415,13 @@
                         <thead>
                             <tr>
                                 <th scope="col">Student ID</th>
-                                <th scope="col">Student Name</th>
+                                <th scope="col">Student name</th>
                                 <th scope="col">Program</th>
                                 <th scope="col">Subject</th>
-                                <th scope="col">Referring Faculty</th>
-                                <th scope="col">Reason for Referral</th>
-                                <th scope="col">Absence Hours</th>
-                                <th scope="col">Referral Date</th>
+                                <th scope="col">Referring faculty</th>
+                                <th scope="col">Reason for referral</th>
+                                <th scope="col">Absence hours</th>
+                                <th scope="col">Referral date</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -436,14 +436,14 @@
                                     </td>
                                     <td>{{ $ref->faculty_name }}</td>
                                     <td class="max-w-xs truncate" title="{{ $ref->instructor_reason }}">
-                                        {{ $ref->instructor_reason ?? 'Instructor initiated referral' }}
+                                        {{ $ref->instructor_reason ?? 'Faculty-initiated referral' }}
                                     </td>
                                     <td class="tabular-nums">{{ $ref->absence_hours_at_drop }} hrs</td>
-                                    <td>{{ \Carbon\Carbon::parse($ref->drop_date)->format('M d, Y') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($ref->drop_date)->format('M j, Y') }}</td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="py-12 text-center muted">No instructor referral records match the selected filters.</td>
+                                    <td colspan="8" class="py-12 text-center muted">No faculty referral records match the selected filters.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -460,22 +460,22 @@
                      data-report-panel="readmissions" @class(['hidden' => $activeTab !== 'readmissions'])>
                     <div class="flex justify-end border-b p-4">
                         <a href="{{ route('osa.reports.readmissions.extract', request()->query()) }}" class="btn btn-secondary btn-sm">
-                            Download readmission data
+                            Download Excel
                         </a>
                     </div>
                     <div class="overflow-x-auto">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th scope="col">Req #</th>
+                                <th scope="col">Request #</th>
                                 <th scope="col">Student ID</th>
-                                <th scope="col">Student Name</th>
+                                <th scope="col">Student name</th>
                                 <th scope="col">Course</th>
-                                <th scope="col">Submission Date</th>
-                                <th scope="col">Reason Code</th>
-                                <th scope="col">Request Status</th>
-                                <th scope="col">Processing Date</th>
-                                <th scope="col">Processed By</th>
+                                <th scope="col">Submission date</th>
+                                <th scope="col">Reason</th>
+                                <th scope="col">Request status</th>
+                                <th scope="col">Processing date</th>
+                                <th scope="col">Processed by</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -485,23 +485,23 @@
                                     <td class="font-mono text-xs">{{ $req->student_number }}</td>
                                     <td class="font-medium">{{ $req->first_name }} {{ $req->last_name }}</td>
                                     <td>{{ $req->subject_code }}</td>
-                                    <td>{{ \Carbon\Carbon::parse($req->submission_date)->format('M d, Y h:i A') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($req->submission_date)->format('M j, Y, g:i A') }}</td>
                                     <td>{{ \App\Models\ReadmissionRequest::reasonLabel((string) $req->reason_code) }}</td>
                                     <td>
                                         @if ($req->outcome === 'excused')
                                             <span class="badge badge-success">Excused</span>
                                         @elseif ($req->outcome === 'not_excused')
-                                            <span class="badge badge-danger">Not Excused</span>
+                                            <span class="badge badge-danger">Not excused</span>
                                         @elseif ($req->status === 'approved')
                                             <span class="badge badge-success">Approved</span>
                                         @elseif ($req->status === 'rejected')
                                             <span class="badge badge-danger">Rejected</span>
                                         @else
-                                            <span class="badge badge-warning">Pending Review</span>
+                                            <span class="badge badge-warning">Pending</span>
                                         @endif
                                     </td>
                                     <td>
-                                        {{ $req->processed_date ? \Carbon\Carbon::parse($req->processed_date)->format('M d, Y') : '—' }}
+                                        {{ $req->processed_date ? \Carbon\Carbon::parse($req->processed_date)->format('M j, Y') : '—' }}
                                     </td>
                                     <td class="muted text-xs">{{ $req->processed_by_name ?? '—' }}</td>
                                 </tr>
@@ -527,13 +527,13 @@
                         <thead>
                             <tr>
                                 <th scope="col">Student ID</th>
-                                <th scope="col">Student Name</th>
+                                <th scope="col">Student name</th>
                                 <th scope="col">Program</th>
                                 <th scope="col">Subject</th>
                                 <th scope="col">Section</th>
-                                <th scope="col">Session Date</th>
-                                <th scope="col">Attendance Mark</th>
-                                <th scope="col">Hours Absent</th>
+                                <th scope="col">Session date</th>
+                                <th scope="col">Attendance mark</th>
+                                <th scope="col">Hours absent</th>
                                 <th scope="col">Remarks</th>
                             </tr>
                         </thead>
@@ -548,7 +548,7 @@
                                         <div class="muted text-xs">{{ $rec->course_name }}</div>
                                     </td>
                                     <td>{{ $rec->section }}</td>
-                                    <td>{{ \Carbon\Carbon::parse($rec->session_date)->format('M d, Y') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($rec->session_date)->format('M j, Y') }}</td>
                                     <td>
                                         @if ($rec->attendance_status === 'absent')
                                             <span class="badge badge-danger">Absent</span>
@@ -698,7 +698,7 @@
             return {
                 drops: {
                     type: 'bar',
-                    data: { labels: chartData.drops.labels, datasets: [{ label: 'Number of Students', data: valuesWithNoZeroBars(chartData.drops.data),
+                    data: { labels: chartData.drops.labels, datasets: [{ label: 'Number of students', data: valuesWithNoZeroBars(chartData.drops.data),
                         backgroundColor: ['#3b82f6', '#f59e0b', '#ef4444', '#dc2626', '#991b1b'], borderRadius: 4 }] },
                     options: opts({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.raw + ' student(s)' } } },
                         scales: { y: yAxis(), x: xAxis() } }),
@@ -715,8 +715,8 @@
                 timeline: {
                     type: 'bar',
                     data: { labels: chartData.timeline.labels, datasets: [
-                        { label: 'Instructor Referrals', data: valuesWithNoZeroBars(chartData.timeline.referrals), backgroundColor: '#6366f1', borderRadius: 4 },
-                        { label: 'Readmission Requests', data: valuesWithNoZeroBars(chartData.timeline.readmissions), backgroundColor: '#ec4899', borderRadius: 4 },
+                        { label: 'Faculty referrals', data: valuesWithNoZeroBars(chartData.timeline.referrals), backgroundColor: '#6366f1', borderRadius: 4 },
+                        { label: 'Readmission requests', data: valuesWithNoZeroBars(chartData.timeline.readmissions), backgroundColor: '#ec4899', borderRadius: 4 },
                     ] },
                     options: opts({ plugins: { legend: { position: 'bottom', labels: { color: theme.text } } },
                         scales: { y: yAxis(), x: xAxis() } }),
@@ -730,7 +730,7 @@
                 absence: {
                     type: 'bar',
                     data: { labels: chartData.absence.labels.length ? chartData.absence.labels : ['No absence records'],
-                        datasets: [{ label: 'Total Absence Hours', data: chartData.absence.data.length ? valuesWithNoZeroBars(chartData.absence.data) : [null],
+                        datasets: [{ label: 'Total absence hours', data: chartData.absence.data.length ? valuesWithNoZeroBars(chartData.absence.data) : [null],
                             backgroundColor: '#b91c1c', borderRadius: 4 }] },
                     options: opts({ indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.raw + ' hrs' } } },
                         scales: { x: yAxis({ ticks: { color: theme.text } }), y: xAxis() } }),
@@ -794,7 +794,7 @@
             const btn = document.getElementById('generatePdfBtn');
             if (!btn) return;
             btn.disabled = busy;
-            btn.querySelector('[data-label]').textContent = busy ? 'Preparing report…' : 'View PDF Report';
+            btn.querySelector('[data-label]').textContent = busy ? 'Preparing report…' : 'Preview report';
         }
         // Restore the button when coming back via the browser's Back button (bfcache).
         window.addEventListener('pageshow', () => setPdfButtonBusy(false));

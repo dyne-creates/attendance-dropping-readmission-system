@@ -6,7 +6,7 @@
     $roleLabels = [
         'student'   => 'Student',
         'faculty'   => 'Faculty',
-        'osa_staff' => 'OSA Staff',
+        'osa_staff' => 'OSA staff',
         'admin'     => 'Administrator',
     ];
     $roleLabel = $roleLabels[$user->role] ?? ucfirst(str_replace('_', ' ', (string) $user->role));
@@ -16,7 +16,7 @@
     <button type="button" class="btn btn-secondary btn-sm" @click="mobileSidebarOpen = true" aria-label="Open navigation menu">
         Menu
     </button>
-    <a href="{{ $home }}" class="text-sm font-semibold">{{ $subtitle ?? 'Attendance System' }}</a>
+    <a href="{{ $home }}" class="text-sm font-semibold">{{ $subtitle ?? 'Attendance system' }}</a>
     <x-theme-toggle />
 </div>
 
@@ -121,11 +121,11 @@
                 @csrf
                 <button type="submit" class="btn btn-secondary btn-sm w-full min-w-0"
                         :class="sidebarCollapsed ? 'px-1' : 'px-3'"
-                        :title="sidebarCollapsed ? 'Log out' : null" aria-label="Log out">
+                        :title="sidebarCollapsed ? 'Sign out' : null" aria-label="Sign out">
                     <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 17l5-5-5-5m5 5H3m9-9h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
                     </svg>
-                    <span x-show="!sidebarCollapsed">Log out</span>
+                    <span x-show="!sidebarCollapsed">Sign out</span>
                 </button>
             </form>
         </div>

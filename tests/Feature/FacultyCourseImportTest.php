@@ -121,7 +121,7 @@ class FacultyCourseImportTest extends TestCase
 
         $response = $this->actingAs($facultyUser)->get(route('faculty.courses.import'));
 
-        $response->assertSee('Import Subject Class List');
+        $response->assertSee('Import subject class list');
         $response->assertSee('passwords');
     }
 

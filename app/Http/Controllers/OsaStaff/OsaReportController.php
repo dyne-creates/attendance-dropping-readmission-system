@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\OsaStaff;
 
 use App\Http\Controllers\Controller;
+use App\Models\DroppingTransaction;
 use App\Models\ReadmissionRequest;
 use App\Models\SchoolYear;
 use App\Services\OsaPdfReportService;
@@ -165,11 +166,11 @@ class OsaReportController extends Controller
         $filters = $this->validateReportFilters($request);
         $records = $reportService->getReadmissionExtractionRecords($filters);
         $headers = [
-            'Readmission ID', 'Attempt', 'Student Number', 'Student Name', 'Program', 'Year Level',
-            'Subject', 'Course', 'Section', 'Faculty', 'Drop Date', 'Drop Type', 'Absence Hours at Drop',
-            'Faculty Referral Note', 'Request Status', 'Outcome', 'Reason', 'Request Details', 'OSA Note',
-            'Channel', 'Submitted', 'Processed', 'Processed By', 'Correction Requested', 'Excused Dates',
-            'Excused Hours Deducted',
+            'Readmission ID', 'Attempt', 'Student ID', 'Student name', 'Program', 'Year level',
+            'Subject', 'Course', 'Section', 'Faculty', 'Drop date', 'Drop type', 'Absence hours at drop',
+            'Faculty referral note', 'Request status', 'Outcome', 'Reason', 'Request details', 'OSA note',
+            'Channel', 'Submitted', 'Processed', 'Processed by', 'Correction requested', 'Excused dates',
+            'Excused hours deducted',
         ];
         $rows = $records->map(function (object $record): array {
             $excusedDates = json_decode((string) ($record->excused_dates ?? '[]'), true);
@@ -186,11 +187,11 @@ class OsaReportController extends Controller
                 (string) ($record->section ?? ''),
                 (string) $record->faculty_name,
                 (string) ($record->drop_date ?? ''),
-                (string) ($record->drop_type ?? ''),
+                DroppingTransaction::typeLabel($record->drop_type),
                 (string) ($record->absence_hours_at_drop ?? ''),
                 (string) ($record->instructor_reason ?? ''),
-                (string) $record->status,
-                (string) ($record->outcome ?? ''),
+                ReadmissionRequest::statusLabel((string) $record->status),
+                ReadmissionRequest::statusLabel($record->outcome),
                 ReadmissionRequest::reasonLabel((string) $record->reason_code),
                 (string) ($record->reason_details ?? ''),
                 (string) ($record->rejection_reason ?? ''),
@@ -233,7 +234,7 @@ class OsaReportController extends Controller
             'chart_absence' => $request->input('chart_absence'),
         ];
 
-        $schoolYearLabel = 'All School Years';
+        $schoolYearLabel = 'All school years';
         if (! empty($validated['school_year_id'])) {
             $sy = SchoolYear::find($validated['school_year_id']);
             if ($sy) {
@@ -241,7 +242,7 @@ class OsaReportController extends Controller
             }
         }
 
-        $periodLabel = 'All Recorded History';
+        $periodLabel = 'All recorded history';
         if ($startDate && $endDate) {
             $periodLabel = $startDate->format('M j, Y').' to '.$endDate->format('M j, Y');
         } elseif ($startDate) {
@@ -256,8 +257,8 @@ class OsaReportController extends Controller
             'filterSummary' => $this->buildFilterSummary($validated, $reportService),
             'periodLabel' => $periodLabel,
             'schoolYearLabel' => $schoolYearLabel,
-            'generatedAt' => $generatedAt->format('F j, Y, g:i A'),
-            'generatedBy' => Auth::user()?->name ?? 'OSA Staff',
+            'generatedAt' => $generatedAt->format('M j, Y, g:i A'),
+            'generatedBy' => Auth::user()?->name ?? 'OSA staff',
             'summary' => $summary,
             'charts' => $chartInputs,
             'drops' => $tables['drops'],
@@ -269,7 +270,7 @@ class OsaReportController extends Controller
         return [
             'pdf' => $pdfBinary,
             'filenameTimestamp' => $generatedAt->format('Ymd-His'),
-            'generatedAtLabel' => $generatedAt->format('F j, Y, g:i A'),
+            'generatedAtLabel' => $generatedAt->format('M j, Y, g:i A'),
             'periodLabel' => $periodLabel,
         ];
     }
@@ -289,7 +290,7 @@ class OsaReportController extends Controller
             $summary['Program'] = $v['program'];
         }
         if (! empty($v['year_level'])) {
-            $summary['Year Level'] = 'Year '.$v['year_level'];
+            $summary['Year level'] = 'Year '.$v['year_level'];
         }
         if (! empty($v['section'])) {
             $summary['Section'] = $v['section'];
@@ -320,7 +321,7 @@ class OsaReportController extends Controller
                 && (int) $meta['user_id'] === (int) Auth::id()
                 && Storage::disk($this->privateDisk())->exists($meta['path']),
             404,
-            'This report has expired. Please generate it again from the Reports page.'
+            'This report has expired. Please generate it again from the reports page.'
         );
 
         return $meta;

@@ -40,11 +40,11 @@
             </div>
         @elseif ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
             <div class="alert alert-warning" role="status">
-                Your instructor referred you to OSA based on a circumstance. OSA will review your readmission request.
+                Your faculty member referred you to OSA based on a circumstance. OSA will review your readmission request.
             </div>
         @else
             <div class="alert alert-warning" role="status">
-                Your instructor referred this accumulated-absence-hours drop to OSA for readmission review.
+                Your faculty member referred this accumulated-absence-hours drop to OSA for readmission review.
             </div>
         @endif
 
@@ -83,7 +83,7 @@
 
             <dl class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <dt class="field-label">ID number</dt>
+                    <dt class="field-label">Student ID</dt>
                     <dd class="mt-1 font-medium">{{ $student->student_number }}</dd>
                 </div>
                 <div>
@@ -150,7 +150,7 @@
                     <dd class="mt-1 font-medium">{{ $dropCount }}</dd>
                 </div>
                 <div>
-                    <dt class="field-label">Instructor</dt>
+                    <dt class="field-label">Faculty</dt>
                     <dd class="mt-1 font-medium">{{ $enrollment->course->facultyMember->full_name }}</dd>
                 </div>
             </dl>
@@ -188,7 +188,7 @@
             <div class="mt-5 space-y-2">
                 @forelse ($absenceDates as $absence)
                     <p class="rounded-lg border px-4 py-3 text-sm">
-                        {{ $absence->session_date->format('l, F j, Y') }}
+                        {{ $absence->session_date->format('M j, Y') }}
                         @if ($absence->hours_absent !== null)
                             <span class="muted">({{ $absence->hours_absent }} hours)</span>
                         @endif

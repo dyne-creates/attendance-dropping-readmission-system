@@ -198,14 +198,14 @@ class FacultyController extends Controller
                 $latestOsaDecision = $enrollment->latestDroppingTransaction?->latestProcessedReadmissionRequest;
                 $osaStatus = match ($latestOsaDecision?->outcome) {
                     ReadmissionRequest::OUTCOME_EXCUSED => 'Excused',
-                    ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Unexcused',
-                    ReadmissionRequest::OUTCOME_REJECTED => 'Fully Dropped',
+                    ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Not excused',
+                    ReadmissionRequest::OUTCOME_REJECTED => 'Rejected',
                     default => $enrollment->status === 'dropped' ? 'Dropped' : null,
                 };
                 $osaStatusClass = match ($osaStatus) {
                     'Excused' => 'badge-success',
-                    'Unexcused' => 'badge-warning',
-                    'Fully Dropped', 'Dropped' => 'badge-danger',
+                    'Not excused' => 'badge-warning',
+                    'Rejected', 'Dropped' => 'badge-danger',
                     default => null,
                 };
                 $dropHistory = $enrollment->droppingTransactions
@@ -219,11 +219,11 @@ class FacultyController extends Controller
                         $latestRequest = $requests->sortByDesc('attempt_number')->first();
                         $status = match ($decision?->outcome) {
                             ReadmissionRequest::OUTCOME_EXCUSED => 'Excused',
-                            ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Unexcused',
-                            ReadmissionRequest::OUTCOME_REJECTED => 'Fully Dropped',
+                            ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Not excused',
+                            ReadmissionRequest::OUTCOME_REJECTED => 'Rejected',
                             ReadmissionRequest::OUTCOME_APPROVED => 'Approved',
                             default => match ($latestRequest?->status) {
-                                'pending' => 'Pending OSA',
+                                'pending' => 'Pending',
                                 'approved' => 'Approved',
                                 default => 'Awaiting student request',
                             },
@@ -237,14 +237,14 @@ class FacultyController extends Controller
                                 'approved' => 'Reviewed · Approved',
                                 'rejected' => match ($latestRequest->outcome) {
                                     ReadmissionRequest::OUTCOME_EXCUSED => 'Reviewed · Excused',
-                                    ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Reviewed · Unexcused',
-                                    ReadmissionRequest::OUTCOME_REJECTED => 'Reviewed · Fully Dropped',
+                                    ReadmissionRequest::OUTCOME_NOT_EXCUSED => 'Reviewed · Not excused',
+                                    ReadmissionRequest::OUTCOME_REJECTED => 'Reviewed · Rejected',
                                     default => 'Reviewed · Rejected',
                                 },
                                 default => 'Not applied',
                             },
                             'attempt' => $latestRequest?->attempt_number,
-                            'applied_at' => $latestRequest?->created_at?->format('M j, Y g:i A'),
+                            'applied_at' => $latestRequest?->created_at?->format('M j, Y, g:i A'),
                             'reason' => $latestRequest
                                 ? ReadmissionRequest::reasonLabel($latestRequest->reason_code)
                                 : null,
@@ -254,13 +254,13 @@ class FacultyController extends Controller
                             'type' => $drop->drop_type,
                             'status_class' => match ($status) {
                                 'Excused', 'Approved' => 'badge-success',
-                                'Unexcused', 'Pending OSA', 'Awaiting student request' => 'badge-warning',
-                                'Fully Dropped' => 'badge-danger',
+                                'Not excused', 'Pending', 'Awaiting student request' => 'badge-warning',
+                                'Rejected' => 'badge-danger',
                                 default => 'badge-neutral',
                             },
                         ];
                     });
-                $unexcusedDropCount = $dropHistory->where('status', 'Unexcused')->count();
+                $unexcusedDropCount = $dropHistory->where('status', 'Not excused')->count();
                 $canRecordAttendance = $enrollment->canRecordAttendance();
 
                 // Key records by "date|scheduleId" so the overall grid can distinguish multi-slot days
@@ -397,7 +397,7 @@ class FacultyController extends Controller
 
                 $sessionHistory->push([
                     'session_date' => $sessionDate,
-                    'day_of_week' => Carbon::parse($sessionDate)->format('l, M d, Y'),
+                    'day_of_week' => Carbon::parse($sessionDate)->format('l, M j, Y'),
                     'is_out_of_schedule' => (bool) $dateItem->is_out_of_schedule,
                     'present_count' => $recordsForDate->where('status', 'present')->count(),
                     'late_count' => $recordsForDate->where('status', 'late')->count(),
@@ -1067,7 +1067,7 @@ class FacultyController extends Controller
         $enrollment->loadMissing('latestDroppingTransaction.latestProcessedReadmissionRequest');
 
         if (! $enrollment->canRecordAttendance()) {
-            return back()->with('info', 'This student is already marked as Dropped.');
+            return back()->with('info', 'This student is already marked as dropped.');
         }
 
         $validated = $request->validate([
