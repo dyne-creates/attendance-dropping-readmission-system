@@ -49,9 +49,9 @@ class StudentReadmissionTest extends TestCase
         $response->assertSee('guardian@example.test');
         $response->assertSee('shown together in date order');
         $response->assertSee('Submit legitimate supporting documents only');
-        $response->assertSee('October 5, 2026');
-        $response->assertSee('October 7, 2026');
-        $response->assertSee('October 9, 2026');
+        $response->assertSee('Oct 5, 2026');
+        $response->assertSee('Oct 7, 2026');
+        $response->assertSee('Oct 9, 2026');
     }
 
     public function test_student_dashboard_displays_readmission_action_for_dropped_class(): void
@@ -159,24 +159,24 @@ class StudentReadmissionTest extends TestCase
 
         $this->actingAs($osaUser)
             ->get(route('osa.readmissions'))
-            ->assertSee('Instructor referral')
+            ->assertSee('Faculty referral')
             ->assertSee('The student needs OSA support for a personal circumstance.');
 
         $response = $this->actingAs($osaUser)
             ->get(route('osa.readmissions.show', $readmission->readmission_id));
 
         $response->assertOk();
-        $response->assertSee('Dental & Medical Concerns');
+        $response->assertSee('Dental and medical concerns');
         $response->assertSee($student->honorifics);
         $response->assertSee('Parent Example');
         $response->assertSee('09171234567');
-        $response->assertSee('October 5, 2026');
+        $response->assertSee('Oct 5, 2026');
         $response->assertSee('Policy consent');
         $response->assertSee('Acknowledged on');
-        $response->assertSee('Instructor referral to OSA');
+        $response->assertSee('Faculty referral to OSA');
         $response->assertSee('The student needs OSA support for a personal circumstance.');
         $response->assertSee('Excuse dates and reactivate');
-        $response->assertSee('Mark Not excused');
+        $response->assertSee('Mark as not excused');
         $response->assertDontSee('Approve and reactivate');
         $response->assertDontSee('Reject for the term');
     }
@@ -269,7 +269,7 @@ class StudentReadmissionTest extends TestCase
         $this->actingAs(User::factory()->osaStaff()->create())
             ->get(route('osa.readmissions'))
             ->assertSee($student->student_number)
-            ->assertSee('Dental & Medical Concerns');
+            ->assertSee('Dental and medical concerns');
     }
 
     public function test_dropped_student_can_submit_a_readmission_request_with_a_docx_supporting_document(): void
