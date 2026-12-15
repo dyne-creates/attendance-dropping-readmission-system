@@ -233,7 +233,7 @@ class OsaReportController extends Controller
             'chart_absence' => $request->input('chart_absence'),
         ];
 
-        $schoolYearLabel = 'All School Years';
+        $schoolYearLabel = 'All school years';
         if (! empty($validated['school_year_id'])) {
             $sy = SchoolYear::find($validated['school_year_id']);
             if ($sy) {
@@ -241,7 +241,7 @@ class OsaReportController extends Controller
             }
         }
 
-        $periodLabel = 'All Recorded History';
+        $periodLabel = 'All recorded history';
         if ($startDate && $endDate) {
             $periodLabel = $startDate->format('M j, Y').' to '.$endDate->format('M j, Y');
         } elseif ($startDate) {
@@ -256,8 +256,8 @@ class OsaReportController extends Controller
             'filterSummary' => $this->buildFilterSummary($validated, $reportService),
             'periodLabel' => $periodLabel,
             'schoolYearLabel' => $schoolYearLabel,
-            'generatedAt' => $generatedAt->format('F j, Y, g:i A'),
-            'generatedBy' => Auth::user()?->name ?? 'OSA Staff',
+            'generatedAt' => $generatedAt->format('M j, Y, g:i A'),
+            'generatedBy' => Auth::user()?->name ?? 'OSA staff',
             'summary' => $summary,
             'charts' => $chartInputs,
             'drops' => $tables['drops'],
@@ -269,7 +269,7 @@ class OsaReportController extends Controller
         return [
             'pdf' => $pdfBinary,
             'filenameTimestamp' => $generatedAt->format('Ymd-His'),
-            'generatedAtLabel' => $generatedAt->format('F j, Y, g:i A'),
+            'generatedAtLabel' => $generatedAt->format('M j, Y, g:i A'),
             'periodLabel' => $periodLabel,
         ];
     }
@@ -289,7 +289,7 @@ class OsaReportController extends Controller
             $summary['Program'] = $v['program'];
         }
         if (! empty($v['year_level'])) {
-            $summary['Year Level'] = 'Year '.$v['year_level'];
+            $summary['Year level'] = 'Year '.$v['year_level'];
         }
         if (! empty($v['section'])) {
             $summary['Section'] = $v['section'];
@@ -320,7 +320,7 @@ class OsaReportController extends Controller
                 && (int) $meta['user_id'] === (int) Auth::id()
                 && Storage::disk($this->privateDisk())->exists($meta['path']),
             404,
-            'This report has expired. Please generate it again from the Reports page.'
+            'This report has expired. Please generate it again from the reports page.'
         );
 
         return $meta;

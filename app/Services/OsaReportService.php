@@ -38,7 +38,7 @@ class OsaReportService
 
             if ($startDate->greaterThan($endDate)) {
                 throw ValidationException::withMessages([
-                    'date_from' => 'The Start Date cannot be after the End Date.',
+                    'date_from' => 'The start date cannot be after the end date.',
                 ]);
             }
 
@@ -117,7 +117,7 @@ class OsaReportService
                 'pending' => 'Pending',
                 'approved' => 'Approved',
                 'excused' => 'Excused',
-                'not_excused' => 'Not Excused',
+                'not_excused' => 'Not excused',
                 'rejected' => 'Rejected',
             ],
             'years' => $this->getAvailableYears(),
@@ -376,7 +376,7 @@ class OsaReportService
         }
 
         $chartDrops = [
-            'labels' => ['0 Drops', '1 Drop', '2 Drops', '3 Drops', '4+ Drops'],
+            'labels' => ['0 drops', '1 drop', '2 drops', '3 drops', '4+ drops'],
             'data' => array_values($dropBuckets),
         ];
 
@@ -398,14 +398,14 @@ class OsaReportService
         $pending = (clone $readmissionBase)->where('readmission_requests.status', 'pending')->count();
 
         $chartExcused = [
-            'labels' => ['Excused', 'Unexcused', 'Pending'],
+            'labels' => ['Excused', 'Not excused', 'Pending'],
             'data' => [$excused, $unexcused, $pending],
         ];
 
         // 3. Bar or Line Chart: Referral and Readmission Requests Over Time
         $timelineData = $this->getMonthlyTimeline($filters, $startDate, $endDate);
 
-        // 4. Bar Chart: Requests by Processing Status (Pending, Approved, Excused, Not Excused, Rejected)
+        // 4. Bar Chart: Requests by Processing Status (Pending, Approved, Excused, Not excused, Rejected)
         $approvedOther = (clone $readmissionBase)
             ->where('readmission_requests.status', 'approved')
             ->where(function (Builder $query): void {
@@ -423,7 +423,7 @@ class OsaReportService
             ->count();
 
         $chartStatus = [
-            'labels' => ['Pending', 'Approved', 'Excused', 'Not Excused', 'Rejected'],
+            'labels' => ['Pending', 'Approved', 'Excused', 'Not excused', 'Rejected'],
             'data' => [$pending, $approvedOther, $excused, $unexcused, $rejectedOther],
         ];
 

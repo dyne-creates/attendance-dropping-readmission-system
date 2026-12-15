@@ -14,7 +14,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Review"
-            title="Review Readmission Request"
+            title="Review readmission request"
             description="Review the student's information before making a decision."
         >
             <x-slot name="actions">
@@ -23,8 +23,10 @@
                 <a href="{{ route('osa.readmissions') }}" class="btn btn-secondary btn-sm">
                     Back to requests
                 </a>
-                <a href="{{ route('osa.readmissions.export-one', $request->readmission_id) }}" class="btn btn-primary btn-sm">
-                    Export this form to Excel
+                <a href="{{ route('osa.readmissions.export-one', $request->readmission_id) }}"
+                   class="btn btn-secondary btn-sm"
+                   aria-label="Download readmission form as Excel">
+                    Download Excel
                 </a>
             </x-slot>
         </x-page-header>
@@ -48,7 +50,7 @@
                     </div>
 
                     <div>
-                        <dt class="text-sm font-medium muted">Student number</dt>
+                        <dt class="text-sm font-medium muted">Student ID</dt>
                         <dd class="mt-1 text-sm">{{ $request->student_number }}</dd>
                     </div>
 
@@ -107,12 +109,12 @@
                 <dl class="card-body grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
                         <dt class="text-sm font-medium muted">Drop date</dt>
-                        <dd class="mt-1 text-sm">{{ $request->drop_date ? Carbon\Carbon::parse($request->drop_date)->format('M d, Y') : '—' }}</dd>
+                        <dd class="mt-1 text-sm">{{ $request->drop_date ? Carbon\Carbon::parse($request->drop_date)->format('M j, Y') : '—' }}</dd>
                     </div>
 
                     <div>
                         <dt class="text-sm font-medium muted">Absence hours</dt>
-                        <dd class="mt-1 text-sm">{{ $request->absence_hours_at_drop }} hrs</dd>
+                        <dd class="mt-1 text-sm">{{ $request->absence_hours_at_drop }} hours</dd>
                     </div>
 
                     <div>
@@ -122,7 +124,7 @@
                                 Permanent-drop level (20% of semester hours)
                                 <span class="mt-1 block text-xs font-normal muted">OSA may still review and approve readmission.</span>
                             @elseif ($request->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                Instructor referral to OSA
+                                Faculty referral to OSA
                             @else
                                 Accumulated absence-hours drop referred to OSA
                             @endif
@@ -180,19 +182,19 @@
                         <div class="sm:col-span-2">
                             <dt class="text-sm font-medium muted">Selected excused dates</dt>
                             <dd class="mt-1 text-sm">
-                                {{ collect(json_decode((string) ($request->excused_dates ?? '[]'), true) ?: [$request->excused_from, $request->excused_through])->filter()->map(fn (string $date): string => Carbon\Carbon::parse($date)->format('M d, Y'))->join(', ') }}
+                                {{ collect(json_decode((string) ($request->excused_dates ?? '[]'), true) ?: [$request->excused_from, $request->excused_through])->filter()->map(fn (string $date): string => Carbon\Carbon::parse($date)->format('M j, Y'))->join(', ') }}
                             </dd>
                         </div>
                         <div>
                             <dt class="text-sm font-medium muted">Absence hours deducted</dt>
-                            <dd class="mt-1 text-sm">{{ number_format((float) $request->excused_hours_deducted, 2) }} hrs</dd>
+                            <dd class="mt-1 text-sm">{{ number_format((float) $request->excused_hours_deducted, 2) }} hours</dd>
                         </div>
                     @endif
 
                     <div class="sm:col-span-2">
                         <dt class="text-sm font-medium muted">Policy consent</dt>
                         <dd class="mt-1 text-sm">
-                            {{ $request->policy_acknowledged_at ? 'Acknowledged on '.Carbon\Carbon::parse($request->policy_acknowledged_at)->format('M d, Y g:i A') : 'Not recorded' }}
+                            {{ $request->policy_acknowledged_at ? 'Acknowledged on '.Carbon\Carbon::parse($request->policy_acknowledged_at)->format('M j, Y, g:i A') : 'Not recorded' }}
                         </dd>
                     </div>
                 </dl>
@@ -238,7 +240,7 @@
                 <div class="card-body space-y-4">
                     @forelse ($attendanceRecords as $absence)
                         <p class="text-sm">
-                            {{ Carbon\Carbon::parse($absence->session_date)->format('F j, Y') }}
+                            {{ Carbon\Carbon::parse($absence->session_date)->format('M j, Y') }}
                             <span class="badge {{ $absence->status === 'excused' ? 'badge-success' : ($absence->status === 'absent' ? 'badge-danger' : 'badge-neutral') }}">{{ ucfirst($absence->status) }}</span>
                             @if ($absence->hours_absent !== null)
                                 <span class="muted">({{ $absence->hours_absent }} hours)</span>
@@ -251,7 +253,7 @@
                         <div class="border-t pt-3">
                             <p class="field-label mb-2">Weekly absence-hours drill-down</p>
                             @foreach ($weeklyAbsenceHours as $week => $hours)
-                                <p class="text-sm">Week of {{ Carbon\Carbon::parse($week)->format('M d, Y') }} <span class="muted">· {{ number_format($hours, 2) }} hrs absent</span></p>
+                                <p class="text-sm">Week of {{ Carbon\Carbon::parse($week)->format('M j, Y') }} <span class="muted">· {{ number_format($hours, 2) }} hours absent</span></p>
                             @endforeach
                         </div>
                     @endif
@@ -273,7 +275,7 @@
                 @forelse ($studentHistory as $history)
                     <div class="surface-alt rounded-lg border p-3 text-sm">
                         <p class="font-medium">{{ $history->subject_code }} · {{ $history->course_name }}</p>
-                        <p class="mt-1 muted">Dropped {{ Carbon\Carbon::parse($history->drop_date)->format('M d, Y') }} · {{ number_format((float) $history->absence_hours_at_drop, 2) }} hrs @if($history->attempt_number) · Request #{{ $history->attempt_number }}: {{ ucfirst($history->readmission_outcome ?? $history->readmission_status) }} @endif</p>
+                        <p class="mt-1 muted">Dropped {{ Carbon\Carbon::parse($history->drop_date)->format('M j, Y') }} · {{ number_format((float) $history->absence_hours_at_drop, 2) }} hours @if($history->attempt_number) · Request #{{ $history->attempt_number }}: {{ ucfirst(str_replace('_', ' ', (string) ($history->readmission_outcome ?? $history->readmission_status))) }} @endif</p>
                     </div>
                 @empty
                     <p class="text-sm muted">No prior dropping or readmission history.</p>
@@ -287,7 +289,7 @@
                 @forelse ($notifications as $notification)
                     <div class="rounded-lg border p-3">
                         <p class="text-sm">{{ $notification->message }}</p>
-                        <p class="mt-1 text-xs muted">{{ $notification->sent_at ? Carbon\Carbon::parse($notification->sent_at)->format('M d, Y g:i A') : 'Not sent' }}</p>
+                        <p class="mt-1 text-xs muted">{{ $notification->sent_at ? Carbon\Carbon::parse($notification->sent_at)->format('M j, Y, g:i A') : 'Not sent' }}</p>
                     </div>
                 @empty
                     <p class="text-sm muted">No dropping or readmission notifications are recorded for this student.</p>
@@ -312,15 +314,20 @@
                             <div>
                                 <p class="text-sm font-medium">{{ ucfirst(str_replace('_', ' ', (string) $document->document_type)) }}</p>
                                 <p class="mt-0.5 text-xs muted">
-                                    Uploaded {{ $document->created_at ? Carbon\Carbon::parse($document->created_at)->format('M d, Y') : '—' }}
+                                    Uploaded {{ $document->created_at ? Carbon\Carbon::parse($document->created_at)->format('M j, Y') : '—' }}
                                 </p>
                             </div>
 
                             <div class="flex gap-2">
                                 @if ($canPreviewDocument)
-                                    <button type="button" class="btn btn-primary btn-sm" @click="previewOpen = true">Preview</button>
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm"
+                                            aria-label="Preview document {{ $loop->iteration }}"
+                                            @click="previewOpen = true">Preview</button>
                                 @endif
-                                <a href="{{ route('osa.readmissions.documents.download', $document->document_id) }}" class="btn btn-secondary btn-sm">Download document</a>
+                                <a href="{{ route('osa.readmissions.documents.download', $document->document_id) }}"
+                                   class="btn btn-secondary btn-sm"
+                                   aria-label="Download document {{ $loop->iteration }}">Download document</a>
                             </div>
                         </div>
                         @if (in_array($documentExtension, ['pdf', 'docx'], true))
@@ -386,7 +393,7 @@
                                 @php($date = Carbon\Carbon::parse($absence->session_date)->toDateString())
                                 <label class="cursor-pointer rounded-lg border px-3 py-2 text-sm has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50 dark:has-[:checked]:bg-indigo-950/40">
                                     <input type="checkbox" name="excused_dates[]" value="{{ $date }}" @checked(in_array($date, old('excused_dates', []), true))>
-                                    {{ Carbon\Carbon::parse($date)->format('M j') }} @if($absence->hours_absent !== null)<span class="muted">· {{ $absence->hours_absent }}h</span>@endif
+                                    {{ Carbon\Carbon::parse($date)->format('M j') }} @if($absence->hours_absent !== null)<span class="muted">· {{ $absence->hours_absent }} hrs</span>@endif
                                 </label>
                             @empty
                                 <div class="w-full space-y-2">
@@ -419,8 +426,8 @@
                         <div class="flex flex-wrap gap-2">
                             <button type="submit"
                                     class="btn btn-secondary"
-                                    data-confirm="Mark this request Not excused? The student will remain inactive and this submitted request will remain final.">
-                                Mark Not excused
+                                    data-confirm="Mark this request as not excused? The student will remain inactive, and this submitted request will remain final.">
+                                Mark as not excused
                             </button>
                         </div>
                     </form>

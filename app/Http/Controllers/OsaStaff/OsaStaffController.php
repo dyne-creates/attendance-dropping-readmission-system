@@ -580,7 +580,7 @@ class OsaStaffController extends Controller
             }
 
             $message = $outcome === ReadmissionRequest::OUTCOME_NOT_EXCUSED
-                ? 'The request was marked Not excused. The submitted request remains final, and both parties were notified.'
+                ? 'The request was marked as not excused. The submitted request remains final, and both parties were notified.'
                 : 'The request was rejected for the term. The student remains inactive, and both parties were notified.';
 
             return redirect()->route('osa.readmissions')->with('success', $message);

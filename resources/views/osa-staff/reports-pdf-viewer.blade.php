@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Office of Student Affairs"
-            title="Report Viewer"
+            title="Report viewer"
             description="Review the generated report, then download it as a PDF."
         />
     </x-slot>
@@ -18,7 +18,7 @@
                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
                     </svg>
-                    Back to Reports
+                    Back to reports
                 </a>
                 <h2 class="mt-1 truncate text-base font-semibold">{{ $filename }}</h2>
                 <p class="muted text-xs">
@@ -48,7 +48,7 @@
 
         <p class="muted text-xs">
             Nothing displaying (common on phones)? Use <strong>Open in new tab</strong> or <strong>Download PDF</strong>.
-            This copy is kept for one hour; regenerate it from the Reports page afterward.
+            This copy is kept for one hour; regenerate it from the reports page afterward.
         </p>
     </div>
 </x-app-layout>

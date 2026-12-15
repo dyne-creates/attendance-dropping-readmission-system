@@ -2,7 +2,7 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Records"
-            title="Readmission Archive"
+            title="Readmission archive"
             description="Completed readmission requests and their decisions."
         />
     </x-slot>
@@ -16,7 +16,7 @@
                     <p class="mt-0.5 text-sm muted">Approved, excused, and rejected readmission requests.</p>
                 </div>
                 <a href="{{ route('osa.readmissions.export') }}" class="btn btn-secondary btn-sm">
-                    Export all to Excel
+                    Download Excel
                 </a>
             </div>
 
@@ -54,7 +54,7 @@
                                     @if ($record->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
                                         <span class="badge badge-danger">Permanent · {{ $record->absence_hours_at_drop }} hrs</span>
                                     @elseif ($record->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
-                                        <p class="font-medium">Instructor referral</p>
+                                        <p class="font-medium">Faculty referral</p>
                                     @else
                                         <span class="badge badge-warning">Accumulated hours · {{ $record->absence_hours_at_drop }} hrs</span>
                                     @endif
@@ -71,8 +71,8 @@
                                     @elseif (($record->outcome ?? $record->status) === 'excused')
                                         <span class="badge badge-success">Excused</span>
                                         <p class="mt-1 text-xs muted">
-                                            {{ Carbon\Carbon::parse($record->excused_from)->format('M d, Y') }}
-                                            – {{ Carbon\Carbon::parse($record->excused_through)->format('M d, Y') }};
+                                            {{ Carbon\Carbon::parse($record->excused_from)->format('M j, Y') }}
+                                            – {{ Carbon\Carbon::parse($record->excused_through)->format('M j, Y') }};
                                             {{ number_format((float) $record->excused_hours_deducted, 2) }} hrs deducted
                                         </p>
                                     @elseif (($record->outcome ?? $record->status) === 'not_excused')
@@ -84,7 +84,7 @@
                                     @endif
                                 </td>
 
-                                <td>{{ $record->processed_date ? Carbon\Carbon::parse($record->processed_date)->format('M d, Y') : '—' }}</td>
+                                <td>{{ $record->processed_date ? Carbon\Carbon::parse($record->processed_date)->format('M j, Y') : '—' }}</td>
                                 <td>
                                     <a href="{{ route('osa.readmissions.show', $record->readmission_id) }}"
                                        class="btn btn-secondary btn-sm">
