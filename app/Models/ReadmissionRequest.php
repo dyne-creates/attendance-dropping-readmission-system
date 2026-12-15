@@ -78,6 +78,22 @@ class ReadmissionRequest extends Model
         return self::REASONS[$reasonCode] ?? ucfirst(str_replace('_', ' ', $reasonCode));
     }
 
+    /**
+     * Format a stored readmission status or outcome code for user-facing display.
+     */
+    public static function statusLabel(?string $value): string
+    {
+        return match ($value) {
+            'pending' => 'Pending',
+            self::OUTCOME_APPROVED => 'Approved',
+            self::OUTCOME_EXCUSED => 'Excused',
+            self::OUTCOME_NOT_EXCUSED => 'Not excused',
+            self::OUTCOME_REJECTED => 'Rejected',
+            null, '' => '',
+            default => ucfirst(str_replace('_', ' ', $value)),
+        };
+    }
+
     /** The drop event this request is responding to. */
     public function droppingTransaction(): BelongsTo
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\OsaStaff;
 
 use App\Http\Controllers\Controller;
+use App\Models\DroppingTransaction;
 use App\Models\ReadmissionRequest;
 use App\Models\SchoolYear;
 use App\Services\OsaPdfReportService;
@@ -165,11 +166,11 @@ class OsaReportController extends Controller
         $filters = $this->validateReportFilters($request);
         $records = $reportService->getReadmissionExtractionRecords($filters);
         $headers = [
-            'Readmission ID', 'Attempt', 'Student Number', 'Student Name', 'Program', 'Year Level',
-            'Subject', 'Course', 'Section', 'Faculty', 'Drop Date', 'Drop Type', 'Absence Hours at Drop',
-            'Faculty Referral Note', 'Request Status', 'Outcome', 'Reason', 'Request Details', 'OSA Note',
-            'Channel', 'Submitted', 'Processed', 'Processed By', 'Correction Requested', 'Excused Dates',
-            'Excused Hours Deducted',
+            'Readmission ID', 'Attempt', 'Student ID', 'Student name', 'Program', 'Year level',
+            'Subject', 'Course', 'Section', 'Faculty', 'Drop date', 'Drop type', 'Absence hours at drop',
+            'Faculty referral note', 'Request status', 'Outcome', 'Reason', 'Request details', 'OSA note',
+            'Channel', 'Submitted', 'Processed', 'Processed by', 'Correction requested', 'Excused dates',
+            'Excused hours deducted',
         ];
         $rows = $records->map(function (object $record): array {
             $excusedDates = json_decode((string) ($record->excused_dates ?? '[]'), true);
@@ -186,11 +187,11 @@ class OsaReportController extends Controller
                 (string) ($record->section ?? ''),
                 (string) $record->faculty_name,
                 (string) ($record->drop_date ?? ''),
-                (string) ($record->drop_type ?? ''),
+                DroppingTransaction::typeLabel($record->drop_type),
                 (string) ($record->absence_hours_at_drop ?? ''),
                 (string) ($record->instructor_reason ?? ''),
-                (string) $record->status,
-                (string) ($record->outcome ?? ''),
+                ReadmissionRequest::statusLabel((string) $record->status),
+                ReadmissionRequest::statusLabel($record->outcome),
                 ReadmissionRequest::reasonLabel((string) $record->reason_code),
                 (string) ($record->reason_details ?? ''),
                 (string) ($record->rejection_reason ?? ''),
