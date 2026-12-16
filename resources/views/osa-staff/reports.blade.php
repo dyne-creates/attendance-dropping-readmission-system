@@ -180,12 +180,18 @@
                 <span class="muted">&bull; as of {{ $reportGeneratedAt->format('M j, Y, g:i A') }}</span>
             </div>
 
-            <button type="button" id="generatePdfBtn" onclick="generateReportPdf()" class="btn btn-primary btn-sm inline-flex shrink-0 items-center justify-center gap-1.5">
+            <a
+                id="previewReportLink"
+                href="{{ route('osa.reports.pdf', $pdfQuery) }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-sm inline-flex shrink-0 items-center justify-center gap-1.5"
+            >
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <span data-label>Preview report</span>
-            </button>
+                <span>Preview report</span>
+            </a>
         </div>
 
         {{-- Summary Statistics Grid --}}
@@ -579,16 +585,6 @@
                 </div>
             </div>
         </section>
-
-        {{-- Hidden form: charts + current filters are POSTed, server redirects to the viewer page --}}
-        <form id="pdfExportForm" method="POST" action="{{ route('osa.reports.pdf.generate') }}" class="hidden">
-            @csrf
-            <input type="hidden" name="chart_drops" id="input_chart_drops">
-            <input type="hidden" name="chart_excused" id="input_chart_excused">
-            <input type="hidden" name="chart_timeline" id="input_chart_timeline">
-            <input type="hidden" name="chart_status" id="input_chart_status">
-            <input type="hidden" name="chart_absence" id="input_chart_absence">
-        </form>
     </div>
 
     <script>
@@ -680,13 +676,11 @@
             });
         });
 
-        /* ---------- Chart definitions (shared by screen + PDF) ---------- */
-        function chartConfigs(theme, forPdf = false) {
+        /* ---------- Chart definitions ---------- */
+        function chartConfigs(theme) {
             const chartData = @json($chartData);
 
-            const base = forPdf
-                ? { responsive: false, animation: false, devicePixelRatio: 2 }
-                : { responsive: true, maintainAspectRatio: false };
+            const base = { responsive: true, maintainAspectRatio: false };
             const opts = (extra = {}) => ({ ...base, color: theme.text, ...extra });
             const yAxis = (extra = {}) => ({ beginAtZero: true, grid: { color: theme.grid }, ticks: { precision: 0, color: theme.text }, ...extra });
             const xAxis = (extra = {}) => ({ grid: { display: false }, ticks: { color: theme.text }, ...extra });
@@ -738,18 +732,6 @@
             };
         }
 
-        const whiteBackground = {
-            id: 'whiteBackground',
-            beforeDraw(chart) {
-                const { ctx, width, height } = chart;
-                ctx.save();
-                ctx.globalCompositeOperation = 'destination-over';
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
-            },
-        };
-
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof Chart === 'undefined') {
                 console.warn('Chart.js is not loaded.');
@@ -769,75 +751,6 @@
                 if (canvas) window.reportCharts[name] = new Chart(canvas.getContext('2d'), configs[name]);
             });
         });
-
-        /* ---------- PDF: always render print-ready (light) chart images ---------- */
-        function renderChartImagesForPdf() {
-            const lightTheme = { text: '#374151', grid: 'rgba(209, 213, 219, 0.8)', surface: '#ffffff' };
-            const configs = chartConfigs(lightTheme, true);
-            const sizes = { absence: [1000, 340] };
-            const images = {};
-
-            Object.entries(configs).forEach(([name, config]) => {
-                const [w, h] = sizes[name] || [560, 300];
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                const chart = new Chart(canvas, { ...config, plugins: [whiteBackground] });
-                images[name] = chart.toBase64Image('image/png', 1);
-                chart.destroy();
-            });
-
-            return images;
-        }
-
-        function setPdfButtonBusy(busy) {
-            const btn = document.getElementById('generatePdfBtn');
-            if (!btn) return;
-            btn.disabled = busy;
-            btn.querySelector('[data-label]').textContent = busy ? 'Preparing report…' : 'Preview report';
-        }
-        // Restore the button when coming back via the browser's Back button (bfcache).
-        window.addEventListener('pageshow', () => setPdfButtonBusy(false));
-
-        function generateReportPdf() {
-            const filtersForm = document.getElementById('filterForm');
-            const pdfForm = document.getElementById('pdfExportForm');
-
-            dateTo.setCustomValidity(
-                dateFrom.value && dateTo.value && dateTo.value < dateFrom.value
-                    ? 'The end date must be on or after the start date.' : ''
-            );
-            if (!filtersForm.reportValidity()) return;
-
-            setPdfButtonBusy(true);
-
-            try {
-                const images = typeof Chart === 'undefined' ? {} : renderChartImagesForPdf();
-                ['drops', 'excused', 'timeline', 'status', 'absence'].forEach((name) => {
-                    document.getElementById(`input_chart_${name}`).value = images[name] || '';
-                });
-
-                pdfForm.querySelectorAll('[data-report-filter]').forEach((input) => input.remove());
-                new FormData(filtersForm).forEach((value, name) => {
-                    if (name === 'tab' || value === '') return;
-                    const input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = name;
-                    input.value = value;
-                    input.dataset.reportFilter = 'true';
-                    pdfForm.appendChild(input);
-                });
-            } catch (error) {
-                console.error('Unable to prepare the report PDF.', error);
-                setPdfButtonBusy(false);
-                const message = 'The report could not be prepared. Please try again.';
-                typeof window.showAppAlert === 'function' ? window.showAppAlert(message, 'Report export failed') : window.alert(message);
-                return;
-            }
-
-            pdfForm.submit(); // same tab: server builds the PDF, then redirects to the viewer page
-        }
-        window.generateReportPdf = generateReportPdf;
 
         [dateFrom, dateTo].forEach((input) => input.addEventListener('input', () => dateTo.setCustomValidity('')));
     </script>

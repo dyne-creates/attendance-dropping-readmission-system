@@ -14,7 +14,9 @@ use App\Models\User;
 use App\Services\OsaPdfReportService;
 use App\Services\OsaReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class OsaReportTest extends TestCase
@@ -84,7 +86,10 @@ class OsaReportTest extends TestCase
         $response->assertDontSee('Channel');
         $response->assertSee('as of');
         $response->assertDontSee('window.setInterval(updateReportClock, 1000)', false);
-        $this->assertSame('/osa/reports/pdf', parse_url(route('osa.reports.pdf.generate'), PHP_URL_PATH));
+        $response->assertSee('id="previewReportLink"', false);
+        $response->assertSee('target="_blank"', false);
+        $response->assertSee('rel="noopener noreferrer"', false);
+        $this->assertSame('/osa/reports/pdf/UB-OSA-Report.pdf', parse_url(route('osa.reports.pdf'), PHP_URL_PATH));
     }
 
     public function test_filters_affect_summary_statistics_and_data_tables(): void
@@ -170,67 +175,47 @@ class OsaReportTest extends TestCase
         $this->assertCount(101, $records['drops']);
     }
 
-    public function test_osa_staff_can_generate_view_and_download_report_as_pdf(): void
+    public function test_osa_staff_can_stream_inline_report_pdf_with_clean_filename_and_caching(): void
     {
         $osaUser = User::factory()->osaStaff()->create();
         $this->seedReportData();
         $this->travelTo(new \DateTimeImmutable('2026-11-06T19:18:50+00:00'));
-        Storage::fake('s3');
-        config(['filesystems.private_disk' => 's3']);
+        Storage::fake('local');
+        config(['filesystems.private_disk' => 'local']);
 
-        // Transparent 1x1 png base64 for testing chart image embedding
-        $dummyChart = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+        $response = $this->actingAs($osaUser)->get(route('osa.reports.pdf', ['program' => 'BSIT']));
 
-        $response = $this->actingAs($osaUser)->post(route('osa.reports.pdf.generate'), [
-            'program' => 'BSIT',
-            'chart_drops' => $dummyChart,
-            'chart_excused' => $dummyChart,
-            'chart_timeline' => $dummyChart,
-            'chart_status' => $dummyChart,
-            'chart_absence' => $dummyChart,
-        ]);
-
-        $response->assertRedirect();
-        $viewerUrl = $response->headers->get('Location');
-        $this->assertIsString($viewerUrl);
-        $this->assertMatchesRegularExpression('#/osa/reports/pdf/[0-9a-f-]{36}$#', $viewerUrl);
-        $token = basename((string) parse_url($viewerUrl, PHP_URL_PATH));
-
-        $this->get($viewerUrl)
-            ->assertOk()
-            ->assertSee('Open in new tab')
-            ->assertSee('Download PDF');
-
-        $pdfPath = 'osa-reports/'.$osaUser->user_id.'/'.$token.'.pdf';
-        Storage::disk('s3')->assertExists($pdfPath);
-        $this->assertStringStartsWith('%PDF-', Storage::disk('s3')->get($pdfPath));
-
-        $fileResponse = $this->get(route('osa.reports.pdf.file', $token));
-        $fileResponse->assertOk();
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertSame(
-            'application/pdf',
-            $fileResponse->headers->get('Content-Type')
+            'inline; filename="UB-OSA-Report_BSIT_2026-11-07.pdf"; filename*=UTF-8\'\'UB-OSA-Report_BSIT_2026-11-07.pdf',
+            $response->headers->get('Content-Disposition')
         );
-        $this->assertStringStartsWith('inline;', (string) $fileResponse->headers->get('Content-Disposition'));
+        $content = $response->getContent();
+        $this->assertIsString($content);
+        $this->assertStringStartsWith('%PDF-', $content);
+        $this->assertSame((string) strlen($content), $response->headers->get('Content-Length'));
 
-        $downloadResponse = $this->get(route('osa.reports.pdf.download', $token));
-        $downloadResponse->assertOk();
-        $this->assertStringStartsWith('attachment;', (string) $downloadResponse->headers->get('Content-Disposition'));
+        // A second request with identical filters & unchanged data serves from private cache without regenerating.
+        $pdfService = $this->mock(OsaPdfReportService::class);
+        $pdfService->shouldNotReceive('generate');
 
-        $otherOsaUser = User::factory()->osaStaff()->create([
-            'email' => 'other-osa@example.test',
-        ]);
-        $this->actingAs($otherOsaUser)
-            ->get(route('osa.reports.pdf.file', $token))
-            ->assertNotFound();
+        $cachedResponse = $this->actingAs($osaUser)->get(route('osa.reports.pdf', ['program' => 'BSIT']));
+        $cachedResponse->assertOk();
+        $this->assertSame('application/pdf', $cachedResponse->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-', $cachedResponse->streamedContent());
     }
 
-    public function test_osa_staff_can_generate_report_pdf_with_manila_generation_time(): void
+    public function test_osa_staff_pdf_generation_passes_manila_time_and_filtered_records(): void
     {
         $osaUser = User::factory()->osaStaff()->create();
         $reportData = $this->seedReportData();
         $this->travelTo(new \DateTimeImmutable('2026-11-06T19:18:50+00:00'));
         Storage::fake('local');
+        config(['filesystems.private_disk' => 'local']);
 
         $pdfService = $this->mock(OsaPdfReportService::class);
         $pdfService->shouldReceive('generate')
@@ -240,6 +225,8 @@ class OsaReportTest extends TestCase
 
                 return $data['generatedAt'] === 'Nov 7, 2026, 3:18 AM'
                     && $data['filters']['program'] === 'BSIT'
+                    && $data['documentTitle'] === 'OSA Institutional Report - BSIT'
+                    && isset($data['chartData']['drops'], $data['chartData']['excused'])
                     && $drops->contains(
                         fn (object $drop): bool => $drop->student_number === $reportData['student1']->student_number
                     )
@@ -247,32 +234,99 @@ class OsaReportTest extends TestCase
             })
             ->andReturn('%PDF-preview');
 
-        $response = $this->actingAs($osaUser)->post(route('osa.reports.pdf.generate'), [
-            'program' => 'BSIT',
-        ]);
+        $response = $this->actingAs($osaUser)->get(route('osa.reports.pdf', ['program' => 'BSIT']));
 
-        $response->assertRedirect();
-        $viewerUrl = $response->headers->get('Location');
-        $this->assertIsString($viewerUrl);
-        $token = basename((string) parse_url($viewerUrl, PHP_URL_PATH));
-
-        $this->get($viewerUrl)
-            ->assertOk()
-            ->assertSee('Nov 7, 2026, 3:18 AM');
-
-        $this->assertSame(
-            '%PDF-preview',
-            Storage::disk('local')->get('osa-reports/'.$osaUser->user_id.'/'.$token.'.pdf')
-        );
+        $response->assertOk();
+        $this->assertSame('%PDF-preview', $response->getContent());
+        $this->assertCount(1, Storage::disk('local')->files('osa-report-cache/'.$osaUser->user_id));
     }
 
-    public function test_unauthorized_user_cannot_export_reports_pdf(): void
+    public function test_reports_preview_link_carries_applied_filters_only(): void
     {
+        $osaUser = User::factory()->osaStaff()->create();
+        $this->seedReportData();
+
+        $response = $this->actingAs($osaUser)->get(route('osa.reports', [
+            'program' => 'BSIT',
+            'tab' => 'referrals',
+        ]));
+
+        $response->assertOk();
+        $expectedHref = route('osa.reports.pdf', ['program' => 'BSIT']);
+        $response->assertSee('href="'.$expectedHref.'"', false);
+        $response->assertDontSee('tab=referrals" target="_blank"', false);
+    }
+
+    public function test_unauthorized_user_cannot_access_pdf_preview_endpoint(): void
+    {
+        $this->get(route('osa.reports.pdf'))->assertRedirect(route('login'));
+
         $studentUser = User::factory()->create(['role' => 'student']);
+        $this->actingAs($studentUser)
+            ->get(route('osa.reports.pdf'))
+            ->assertRedirect(route('student.dashboard'));
 
-        $response = $this->actingAs($studentUser)->post(route('osa.reports.pdf.generate'));
+        $facultyUser = User::factory()->faculty()->create();
+        $this->actingAs($facultyUser)
+            ->get(route('osa.reports.pdf'))
+            ->assertRedirect(route('faculty.dashboard'));
+    }
 
-        $response->assertRedirect(route('student.dashboard'));
+    public function test_invalid_filters_are_rejected_with_422_on_pdf_endpoint(): void
+    {
+        $osaUser = User::factory()->osaStaff()->create();
+
+        $this->actingAs($osaUser)->get(route('osa.reports.pdf', [
+            'date_from' => '2026-10-20',
+            'date_to' => '2026-10-10',
+        ]))->assertStatus(422);
+
+        $this->actingAs($osaUser)->get(route('osa.reports.pdf', [
+            'year_level' => 99,
+        ]))->assertStatus(422);
+
+        $this->actingAs($osaUser)->get(route('osa.reports.pdf', [
+            'status' => ['invalid_status'],
+        ]))->assertStatus(422);
+    }
+
+    public function test_legacy_pdf_viewer_routes_redirect_to_reports_page(): void
+    {
+        $osaUser = User::factory()->osaStaff()->create();
+        $token = (string) Str::uuid();
+
+        $this->actingAs($osaUser)
+            ->get(route('osa.reports.pdf.view', $token))
+            ->assertRedirect(route('osa.reports'));
+
+        $this->actingAs($osaUser)
+            ->get(route('osa.reports.pdf.file', $token))
+            ->assertRedirect(route('osa.reports'));
+
+        $this->actingAs($osaUser)
+            ->get(route('osa.reports.pdf.download', $token))
+            ->assertRedirect(route('osa.reports'));
+    }
+
+    public function test_pdf_endpoint_returns_503_when_all_generation_slots_are_busy(): void
+    {
+        $osaUser = User::factory()->osaStaff()->create();
+        Storage::fake('local');
+        config(['filesystems.private_disk' => 'local']);
+
+        $lock1 = Cache::lock('osa-report-pdf-slot-1', 60);
+        $lock2 = Cache::lock('osa-report-pdf-slot-2', 60);
+        $this->assertTrue($lock1->get());
+        $this->assertTrue($lock2->get());
+
+        try {
+            $response = $this->actingAs($osaUser)->get(route('osa.reports.pdf'));
+            $response->assertStatus(503);
+            $this->assertSame('5', $response->headers->get('Retry-After'));
+        } finally {
+            $lock1->release();
+            $lock2->release();
+        }
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Http\Controllers\PolicyAgreementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Student\StudentController;
 use App\Http\Controllers\Student\StudentReadmissionController;
+use App\Http\Middleware\PreventBackHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -186,10 +187,31 @@ Route::middleware(['auth', 'staffMiddleware'])->prefix('osa')->name('osa.')->gro
         'index',
     ])->name('reports');
 
-    Route::post('/reports/pdf', [OsaReportController::class, 'generatePdf'])->name('reports.pdf.generate');
-    Route::get('/reports/pdf/{token}', [OsaReportController::class, 'showPdf'])->name('reports.pdf.view')->whereUuid('token');
-    Route::get('/reports/pdf/{token}/file', [OsaReportController::class, 'streamPdf'])->name('reports.pdf.file')->whereUuid('token');
-    Route::get('/reports/pdf/{token}/download', [OsaReportController::class, 'downloadPdf'])->name('reports.pdf.download')->whereUuid('token');
+    Route::get('/reports/pdf/UB-OSA-Report.pdf', [
+        OsaReportController::class,
+        'previewPdf',
+    ])->withoutMiddleware([PreventBackHistory::class])
+        ->name('reports.pdf');
+
+    Route::get('/reports/pdf', [
+        OsaReportController::class,
+        'redirectLegacyViewer',
+    ])->name('reports.pdf.legacy');
+
+    Route::get('/reports/pdf/{token}', [
+        OsaReportController::class,
+        'redirectLegacyViewer',
+    ])->name('reports.pdf.view')->whereUuid('token');
+
+    Route::get('/reports/pdf/{token}/file', [
+        OsaReportController::class,
+        'redirectLegacyViewer',
+    ])->name('reports.pdf.file')->whereUuid('token');
+
+    Route::get('/reports/pdf/{token}/download', [
+        OsaReportController::class,
+        'redirectLegacyViewer',
+    ])->name('reports.pdf.download')->whereUuid('token');
 
     Route::get('/reports/readmissions/extract', [
         OsaReportController::class,
