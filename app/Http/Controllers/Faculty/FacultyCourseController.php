@@ -83,7 +83,7 @@ class FacultyCourseController extends Controller
                 return $course;
             });
 
-            return redirect()->route('faculty.dashboard')
+            return redirect()->route('faculty.subjects')
                 ->with('success', 'Subject created successfully.');
         } catch (\Throwable $exception) {
             report($exception);
@@ -509,7 +509,7 @@ class FacultyCourseController extends Controller
                 }
             });
 
-            return redirect()->route('faculty.dashboard', ['course_id' => $course->course_id])
+            return redirect()->route('faculty.subjects')
                 ->with('success', "Subject '{$course->subject_code}' updated successfully.");
         } catch (\Throwable $exception) {
             report($exception);

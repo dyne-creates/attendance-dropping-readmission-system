@@ -471,7 +471,7 @@ class FacultyAttendanceTest extends TestCase
                 ],
             ]);
 
-        $response->assertRedirect(route('faculty.dashboard'));
+        $response->assertRedirect(route('faculty.subjects'));
         $createdCourse = Course::where('subject_code', 'CS 202')->firstOrFail();
         $schedule = $createdCourse->schedules()->firstOrFail();
 
@@ -479,6 +479,25 @@ class FacultyAttendanceTest extends TestCase
         $this->assertSame('08:30', Carbon::parse($schedule->start_time)->format('H:i'));
         $this->assertSame('10:00', Carbon::parse($schedule->end_time)->format('H:i'));
         $this->assertSame('CS-201', $schedule->room);
+    }
+
+    public function test_subject_forms_cancel_to_the_subject_list_without_a_top_back_link(): void
+    {
+        $createResponse = $this->actingAs($this->facultyUser)
+            ->get(route('faculty.courses.create'));
+
+        $cancelLinkPattern = '/<a href="'.preg_quote(route('faculty.subjects'), '/').'"\s+class="btn btn-secondary">Cancel<\/a>/';
+
+        $createResponse->assertSee('Cancel')
+            ->assertDontSee('aria-label="Back to attendance"', false);
+        $this->assertSame(1, preg_match($cancelLinkPattern, $createResponse->getContent()));
+
+        $editResponse = $this->actingAs($this->facultyUser)
+            ->get(route('faculty.courses.edit', $this->course));
+
+        $editResponse->assertSee('Cancel')
+            ->assertDontSee('aria-label="Back to attendance"', false);
+        $this->assertSame(1, preg_match($cancelLinkPattern, $editResponse->getContent()));
     }
 
     public function test_subject_creation_rejects_duplicate_schedule_slots_but_allows_another_subject_to_share_a_time(): void
@@ -520,7 +539,7 @@ class FacultyAttendanceTest extends TestCase
                 'schedules' => [$duplicateSchedule],
             ]);
 
-        $validResponse->assertRedirect(route('faculty.dashboard'));
+        $validResponse->assertRedirect(route('faculty.subjects'));
         $this->assertDatabaseHas('course_schedules', [
             'course_id' => Course::where('subject_code', 'CS 203')->firstOrFail()->course_id,
             'day_of_week' => 'Mon',
@@ -587,8 +606,43 @@ class FacultyAttendanceTest extends TestCase
                 ],
             ]);
 
-        $response->assertRedirect(route('faculty.dashboard'));
+        $response->assertRedirect(route('faculty.subjects'));
         $this->assertSame(3, Course::where('subject_code', 'CS 205')->firstOrFail()->schedules()->count());
+    }
+
+    public function test_faculty_can_update_a_subject_and_returns_to_the_subject_list(): void
+    {
+        $response = $this->actingAs($this->facultyUser)
+            ->put(route('faculty.courses.update', $this->course), [
+                'course_name' => 'Updated Computing',
+                'subject_code' => $this->course->subject_code,
+                'section' => $this->course->section,
+                'hours_per_week' => $this->course->hours_per_week,
+                'total_semester_hours' => $this->course->total_semester_hours,
+                'school_year_id' => $this->course->school_year_id,
+                'schedules' => [
+                    [
+                        'day_of_week' => 'Mon',
+                        'start_time' => '08:30',
+                        'end_time' => '10:00',
+                        'room' => 'F-401',
+                    ],
+                    [
+                        'day_of_week' => 'Wed',
+                        'start_time' => '08:30',
+                        'end_time' => '10:00',
+                        'room' => 'F-401',
+                    ],
+                ],
+            ]);
+
+        $response->assertRedirect(route('faculty.subjects'))
+            ->assertSessionHas('success', "Subject '{$this->course->subject_code}' updated successfully.");
+        $this->assertDatabaseHas('courses', [
+            'course_id' => $this->course->course_id,
+            'course_name' => 'Updated Computing',
+        ]);
+        $this->assertDatabaseCount('course_schedules', 2);
     }
 
     public function test_subject_update_rejects_duplicate_schedule_slots(): void

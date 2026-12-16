@@ -163,7 +163,7 @@
 
     {{-- Actions --}}
     <div class="flex items-center justify-end gap-3">
-        <a href="{{ route('faculty.dashboard', $course ? ['course_id' => $course->course_id] : []) }}"
+        <a href="{{ route('faculty.subjects') }}"
            class="btn btn-secondary">Cancel</a>
         <button type="submit" class="btn btn-primary">Save subject</button>
     </div>
