@@ -268,6 +268,15 @@ Alpine.data('appDialogs', () => ({
         if (action) {
             action();
         } else if (form) {
+            const confirmationFieldName = form.dataset.confirmField;
+            const confirmationField = confirmationFieldName
+                ? form.elements.namedItem(confirmationFieldName)
+                : null;
+
+            if (confirmationField instanceof HTMLInputElement) {
+                confirmationField.value = '1';
+            }
+
             form.dataset.confirmed = 'true';
             form.requestSubmit(submitter || undefined);
         }

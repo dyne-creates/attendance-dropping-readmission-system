@@ -81,16 +81,18 @@ class StudentController extends Controller
                 $enrollment->course,
                 $enrollment->attendanceRecords->whereIn('status', ['absent', 'late']),
             );
+            $dropCycleAbsenceHours = $attendanceService->calculateDropCycleAbsenceHours($enrollment);
             $maximumAbsenceHours = $attendanceService->maximumAllowableAbsenceHours($enrollment->course);
             $weeklyDropThresholdHours = $attendanceService->weeklyDropThresholdHours($enrollment->course);
             $warningThresholdHours = round($weeklyDropThresholdHours * 0.8, 2);
             $absenceWarning = $absenceHours >= $maximumAbsenceHours
                 ? 'limit_reached'
-                : ($absenceHours >= $weeklyDropThresholdHours
+                : ($dropCycleAbsenceHours >= $weeklyDropThresholdHours
                     ? 'weekly_drop_eligible'
-                    : ($absenceHours >= $warningThresholdHours ? 'approaching_limit' : null));
+                    : ($dropCycleAbsenceHours >= $warningThresholdHours ? 'approaching_limit' : null));
 
             $enrollment->setAttribute('absence_hours', $absenceHours);
+            $enrollment->setAttribute('drop_cycle_absence_hours', $dropCycleAbsenceHours);
             $enrollment->setAttribute('maximum_absence_hours', $maximumAbsenceHours);
             $enrollment->setAttribute('weekly_drop_threshold_hours', $weeklyDropThresholdHours);
             $enrollment->setAttribute('absence_warning', $absenceWarning);

@@ -62,7 +62,7 @@
                                         <span class="badge badge-warning">Accumulated hours · {{ $request->absence_hours_at_drop }} hrs</span>
                                     @endif
                                     @if ($request->instructor_reason)
-                                        <p class="mt-1 text-xs muted"> {{ $request->instructor_reason }}</p>
+                                        <p class="mt-1 text-xs muted"><span class="font-medium">Reason for drop:</span> {{ $request->instructor_reason }}</p>
                                     @endif
                                 </td>
 

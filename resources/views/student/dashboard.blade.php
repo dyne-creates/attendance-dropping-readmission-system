@@ -58,7 +58,7 @@
                                     ? 'ring-amber-500/60'
                                     : 'ring-emerald-500/60');
                             $weeklyAbsenceProgress = $enrollment->weekly_drop_threshold_hours > 0
-                                ? min(100, ($enrollment->absence_hours / $enrollment->weekly_drop_threshold_hours) * 100)
+                                ? min(100, ($enrollment->drop_cycle_absence_hours / $enrollment->weekly_drop_threshold_hours) * 100)
                                 : 0;
                             $weeklyProgressTone = $weeklyAbsenceProgress >= 100
                                 ? 'progress-bad'
@@ -125,14 +125,19 @@
                                         </p>
                                         @if ($enrollment->status === 'dropped')
                                             <p class="muted mt-2 text-sm">
-                                                <span class="font-medium">Latest dropping reason:</span> {{ $latestDropReason }}
+                                                <span class="font-medium">Drop category:</span> {{ $latestDropReason }}
                                             </p>
                                             @if ($enrollment->latest_drop?->instructor_reason)
                                                 <p class="muted mt-1 whitespace-pre-line text-sm">
-                                                    <span class="font-medium">Faculty reason for drop:</span>
+                                                    <span class="font-medium">Reason for drop:</span>
                                                     {{ $enrollment->latest_drop->instructor_reason }}
                                                 </p>
                                             @endif
+                                        @endif
+                                        @if ($enrollment->drop_count >= \App\Models\DroppingTransaction::OSA_OFFICE_NOTICE_FROM_DROP)
+                                            <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200" role="status">
+                                                This is drop number {{ $enrollment->drop_count }} in this subject. Please visit the OSA office for face-to-face guidance; OSA will handle the in-person steps.
+                                            </p>
                                         @endif
                                     </div>
 
@@ -145,7 +150,7 @@
                                 @if ($enrollment->absence_warning === 'approaching_limit')
                                     <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" role="status">
                                         Approaching the {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }}-hour weekly drop threshold (3 lates = 1 absence):
-                                        {{ number_format($enrollment->absence_hours, 2) }} of
+                                        {{ number_format($enrollment->drop_cycle_absence_hours, 2) }} of
                                         {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }} absence-equivalent hours.
                                         <div class="progress mt-3 h-2"
                                              role="progressbar"
@@ -160,7 +165,7 @@
                                 @elseif ($enrollment->absence_warning === 'weekly_drop_eligible')
                                     <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" role="status">
                                         Weekly drop threshold reached (3 lates = 1 absence):
-                                        {{ number_format($enrollment->absence_hours, 2) }} of
+                                        {{ number_format($enrollment->drop_cycle_absence_hours, 2) }} of
                                         {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }} absence-equivalent hours.
                                         Your faculty member may drop and refer you to OSA for readmission review.
                                         You will not be dropped automatically.
@@ -260,7 +265,7 @@
 
                                                 <dl class="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                                                     <div>
-                                                        <dt class="field-label">Dropping reason</dt>
+                                                        <dt class="field-label">Drop category</dt>
                                                         <dd class="mt-1">{{ $dropReason }}</dd>
                                                     </div>
                                                     <div>
@@ -269,7 +274,7 @@
                                                     </div>
                                                     @if ($drop->instructor_reason)
                                                         <div class="sm:col-span-2">
-                                                            <dt class="field-label">Faculty reason for drop</dt>
+                                                            <dt class="field-label">Reason for drop</dt>
                                                             <dd class="mt-1 whitespace-pre-line">{{ $drop->instructor_reason }}</dd>
                                                         </div>
                                                     @endif

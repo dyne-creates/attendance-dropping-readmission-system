@@ -30,7 +30,7 @@
         <div class="min-w-0 flex-1">
             {{-- Pages describe themselves here: <x-slot name="header"><x-page-title ... /></x-slot> --}}
             @isset($header)
-                <header @class(['page-header', 'static z-auto' => request()->routeIs('faculty.dashboard')]) x-data>
+                <header @class(['page-header', 'z-50 isolate' => request()->routeIs('faculty.dashboard')]) x-data>
                     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
                         {{ $header }}
                     </div>

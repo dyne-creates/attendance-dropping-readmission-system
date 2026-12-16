@@ -13,6 +13,12 @@ class DroppingTransaction extends Model
 {
     use HasFactory;
 
+    public const STANDARD_DROP_LIMIT = 3;
+
+    public const MAX_SYSTEM_DROP_COUNT = 4;
+
+    public const OSA_OFFICE_NOTICE_FROM_DROP = 2;
+
     public const TYPE_WEEKLY_HOURS = 'weekly_hours';
 
     public const TYPE_PERMANENT = 'permanent';

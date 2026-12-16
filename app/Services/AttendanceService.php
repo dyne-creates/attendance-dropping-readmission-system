@@ -66,6 +66,38 @@ class AttendanceService
     }
 
     /**
+     * Calculate absence-equivalent hours since the latest drop for the next weekly drop threshold.
+     */
+    public function calculateDropCycleAbsenceHours(Enrollment $enrollment): float
+    {
+        $attendanceRecords = $enrollment->relationLoaded('attendanceRecords')
+            ? $enrollment->attendanceRecords
+            : $enrollment->attendanceRecords()->get();
+
+        $latestDrop = $enrollment->relationLoaded('latestDroppingTransaction')
+            ? $enrollment->latestDroppingTransaction
+            : ($enrollment->relationLoaded('droppingTransactions')
+                ? $enrollment->droppingTransactions->sortByDesc('drop_id')->first()
+                : $enrollment->latestDroppingTransaction()->first());
+
+        if ($latestDrop?->drop_date !== null) {
+            $attendanceRecords = $attendanceRecords->filter(
+                fn (AttendanceRecord $record): bool => Carbon::parse($record->session_date)
+                    ->isAfter($latestDrop->drop_date)
+            );
+        }
+
+        $course = $enrollment->relationLoaded('course')
+            ? $enrollment->course
+            : $enrollment->course()->with('schedules')->firstOrFail();
+
+        return $this->calculateAbsenceHours(
+            $course,
+            $attendanceRecords->whereIn('status', ['absent', 'late']),
+        );
+    }
+
+    /**
      * Calculate absence-equivalent hours, with three late marks counting as one missed session.
      *
      * @param  Collection<int, AttendanceRecord>  $absentRecords

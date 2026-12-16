@@ -13,6 +13,9 @@
     $gridRecords = [];
     $studentScores = [];
     $studentPanelData = [];
+    $standardDropLimit = \App\Models\DroppingTransaction::STANDARD_DROP_LIMIT;
+    $maximumDropCount = \App\Models\DroppingTransaction::MAX_SYSTEM_DROP_COUNT;
+    $osaOfficeNoticeFromDrop = \App\Models\DroppingTransaction::OSA_OFFICE_NOTICE_FROM_DROP;
 
     if (isset($enrollmentRows)) {
         foreach ($enrollmentRows as $idx => $row) {
@@ -32,12 +35,15 @@
                 'pill_class' => $pillClass,
                 'score_text' => $scoreText,
                 'absent_hours' => $row['absent_hours'],
+                'drop_cycle_absence_hours' => $row['drop_cycle_absence_hours'],
                 'maximum_absence_hours' => $row['maximum_absence_hours'],
                 'weekly_drop_threshold_hours' => $row['weekly_drop_threshold_hours'],
                 'absence_percentage' => $row['absence_percentage'],
                 'maximum_absence_percentage' => $row['maximum_absence_percentage'],
                 'is_drop_eligible' => $row['is_drop_eligible'],
                 'is_permanent_drop_eligible' => $row['is_permanent_drop_eligible'],
+                'drop_count' => $row['drop_count'],
+                'can_drop_again' => $row['drop_count'] < $maximumDropCount,
                 'is_dropped' => $row['status'] === 'dropped' && ! $row['can_record_attendance'],
                 'presences' => $row['presences'],
                 'lates' => $row['lates'],
@@ -54,8 +60,10 @@
                 'enrollment_status' => $row['status'],
                 'osa_status' => $row['osa_status'],
                 'drop_count' => $row['drop_count'],
+                'can_drop_again' => $row['drop_count'] < $maximumDropCount,
                 'unexcused_drop_count' => $row['unexcused_drop_count'],
                 'absent_hours' => $row['absent_hours'],
+                'drop_cycle_absence_hours' => $row['drop_cycle_absence_hours'],
                 'maximum_absence_hours' => $row['maximum_absence_hours'],
                 'weekly_drop_threshold_hours' => $row['weekly_drop_threshold_hours'],
                 'absence_percentage' => $row['absence_percentage'],
@@ -131,6 +139,9 @@
              initialGridRecords: @js($gridRecords),
              initialStudentScores: @js($studentScores),
              studentPanelData: @js($studentPanelData),
+             standardDropLimit: @js($standardDropLimit),
+             maximumDropCount: @js($maximumDropCount),
+             osaOfficeNoticeFromDrop: @js($osaOfficeNoticeFromDrop),
              courseSubjectCode: @js($selectedCourse?->subject_code),
              meetingHoursByKey: @js($meetingHoursByKey),
              meetingAttendanceEnabled: @js($canCheckAttendance),
@@ -881,10 +892,10 @@
                                                                 {{ $student->fullName }}
                                                             </div>
                                                         </div>
-                                                        @if ($row['drop_count'] > 0)
-                                                            <div class="mt-1 flex items-center gap-1.5"
-                                                                 role="img"
-                                                                 aria-label="Dropped {{ $row['drop_count'] }} {{ $row['drop_count'] === 1 ? 'time' : 'times' }}, {{ $row['unexcused_drop_count'] }} unexcused">
+                                                        <div x-show="studentScores[{{ $enrollmentId }}].drop_count > 0" x-cloak class="mt-1 flex items-center gap-1.5"
+                                                             role="img"
+                                                             x-bind:aria-label="`Dropped ${studentScores[{{ $enrollmentId }}].drop_count} times, {{ $row['unexcused_drop_count'] }} unexcused`">
+                                                            <span class="text-[11px] text-gray-600 dark:text-gray-300" x-text="`${studentScores[{{ $enrollmentId }}].drop_count} ${studentScores[{{ $enrollmentId }}].drop_count === 1 ? 'drop' : 'drops'}`"></span>
                                                                 <span @class([
                                                                     'relative inline-flex h-4 w-10 items-center justify-center rounded',
                                                                     'bg-gray-200 dark:bg-gray-600' => $row['unexcused_drop_count'] === 0,
@@ -956,9 +967,8 @@
                                                                 </div>
                                                                     </details>
                                                                 @endif
-                                                            @endif
                                                         @if (! $isDropped)
-                                                            <div class="mt-2 w-40 max-w-full">
+                                                            <div x-show="!studentScores[{{ $enrollmentId }}].is_dropped" x-cloak class="mt-2 w-40 max-w-full">
                                                                 <div class="progress h-1.5" role="progressbar"
                                                                      aria-label="Drop threshold progress"
                                                                      aria-valuemin="0" aria-valuemax="100"
@@ -1090,25 +1100,31 @@
                                                             <dt class="text-gray-500 dark:text-gray-400">Present / late / absent / excused</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['presences'] }} / {{ $row['lates'] }} / {{ $row['absences'] }} / {{ $row['excused'] }}</dd>
                                                             <dt class="text-gray-500 dark:text-gray-400">Absence hours</dt>
-                                                            <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].absent_hours).toFixed(2)">{{ number_format($row['absent_hours'], 2) }}</span> / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} weekly hours</dd>
+                                                            <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_hours).toFixed(2)">{{ number_format($row['drop_cycle_absence_hours'], 2) }}</span> / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} hours in this drop cycle</dd>
                                                         </dl>
                                                         @if (! $isDropped)
-                                                            <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+                                                            <div x-show="!studentScores[{{ $enrollmentId }}].is_dropped" x-cloak class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
+                                                                @if ($row['drop_count'] < $maximumDropCount)
+                                                                    <p x-show="!studentScores[{{ $enrollmentId }}].is_drop_eligible && !studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
+                                                                        The current drop cycle is below the {{ number_format($row['weekly_drop_threshold_hours'], 2) }}-hour weekly threshold. Faculty may still refer the student to OSA after confirming.
+                                                                    </p>
                                                                 <p class="text-gray-600 dark:text-gray-300">
-                                                                    Absence-equivalent hours:
-                                                                    <span x-text="Number(studentScores[{{ $enrollmentId }}].absent_hours).toFixed(2)">{{ number_format($row['absent_hours'], 2) }}</span>
+                                                                    Current drop-cycle absence hours:
+                                                                    <span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_hours).toFixed(2)">{{ number_format($row['drop_cycle_absence_hours'], 2) }}</span>
                                                                     / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} hrs
                                                                 </p>
-                                                                <div x-show="studentScores[{{ $enrollmentId }}].is_drop_eligible" x-cloak class="mt-1">
-                                                                    <p x-show="!studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
-                                                                        Drop threshold reached (3 lates = 1 absence).
+                                                                <div class="mt-1">
+                                                                    <p x-show="studentScores[{{ $enrollmentId }}].is_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
+                                                                        The weekly drop threshold is reached (3 lates = 1 absence).
                                                                     </p>
                                                                     <p x-show="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-rose-600 dark:text-rose-400">
                                                                         20% semester absence reached. OSA may still review readmission.
                                                                     </p>
                                                                     <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}"
-                                                                          x-bind:data-confirm="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop and refer the student to OSA? OSA may still review readmission.' : 'Drop this student to OSA for readmission review?'">
+                                                                          data-confirm-field="drop_confirmed"
+                                                                          x-bind:data-confirm="studentScores[{{ $enrollmentId }}].drop_count >= standardDropLimit ? `This is drop number ${standardDropLimit + 1}. The standard limit is ${standardDropLimit}; proceed only at faculty discretion?` : (!studentScores[{{ $enrollmentId }}].is_drop_eligible && !studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'This student is below the weekly threshold, but you may still refer the student to OSA. Continue?' : (studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop under the semester rule and refer the student to OSA?' : 'Drop this student to OSA for readmission review?'))">
                                                                         @csrf
+                                                                        <input type="hidden" name="drop_confirmed" value="0">
                                                                         <label class="mt-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                                             Reason for dropping (required)
                                                                             <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped.">{{ old('instructor_reason') }}</textarea>
@@ -1128,8 +1144,9 @@
                                                                     <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">
                                                                         Drop student for a reason
                                                                     </summary>
-                                                                    <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}" class="mt-2 space-y-2" data-confirm="Drop this student for the stated reason?">
+                                                                    <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}" class="mt-2 space-y-2" data-confirm-field="drop_confirmed" x-bind:data-confirm="studentScores[{{ $enrollmentId }}].drop_count >= standardDropLimit ? `This is drop number ${standardDropLimit + 1}. The standard limit is ${standardDropLimit}; proceed only at faculty discretion?` : 'Drop this student for the stated reason?'">
                                                                         @csrf
+                                                                        <input type="hidden" name="drop_confirmed" value="0">
                                                                         <input type="hidden" name="referral_type" value="circumstance">
                                                                         <label class="block font-medium text-gray-700 dark:text-gray-300">
                                                                             Reason for dropping (required)
@@ -1143,6 +1160,11 @@
                                                                         </button>
                                                                     </form>
                                                                 </details>
+                                                                @else
+                                                                    <p class="rounded-md bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="status">
+                                                                        The maximum of {{ $maximumDropCount }} drops is already recorded for this subject. No further drop can be submitted.
+                                                                    </p>
+                                                                @endif
                                                             </div>
                                                         @endif
                                                         <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
@@ -1516,24 +1538,22 @@
 
                             <section x-show="dropFormOpen" x-cloak aria-labelledby="panel-drop-form-title" class="space-y-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
                                 <div>
-                                    <h3 id="panel-drop-form-title" class="text-sm font-semibold">Review an attendance drop</h3>
-                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Current absence standing: <span x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours; <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of the <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% semester level.</p>
+                                    <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">Excessive absences</span>
+                                    <h3 id="panel-drop-form-title" class="mt-2 text-sm font-semibold">Reason for drop</h3>
+                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of the <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% permanent-drop level.</p>
                                 </div>
-                                <label class="block text-sm font-medium">Reason
-                                    <input type="text" value="Excessive absences" readonly aria-readonly="true" class="field mt-1 bg-gray-50 dark:bg-gray-800">
-                                </label>
-                                <label for="panel-drop-remarks" class="block text-sm font-medium">Remarks for OSA <span class="text-rose-600">*</span>
-                                    <textarea id="panel-drop-remarks" x-model="dropRemarks" @input="dropRemarksTouched = true; dropError = ''" rows="4" minlength="2" maxlength="500" required class="field mt-1" placeholder="Add the attendance context for OSA" :aria-invalid="(dropRemarksTouched && !dropRemarksValid()).toString()"></textarea>
+                                <label for="panel-drop-reason" class="block text-sm font-medium">Reason shown to OSA and the student <span class="text-rose-600">*</span>
+                                    <input id="panel-drop-reason" type="text" x-model="dropReason" @input="dropReasonTouched = true; dropError = ''" minlength="2" maxlength="1000" required class="field mt-1" placeholder="Explain why this student is being dropped" :aria-invalid="(dropReasonTouched && !dropReasonValid()).toString()">
                                 </label>
                                 <div class="flex items-start justify-between gap-3 text-xs">
-                                    <p class="text-gray-600 dark:text-gray-300">Use 2–500 characters after trimming.</p>
-                                    <span class="shrink-0 tabular-nums" :class="dropRemarks.trim().length > 500 ? 'text-rose-700 dark:text-rose-300' : 'text-gray-600 dark:text-gray-300'" x-text="`${dropRemarks.trim().length}/500`"></span>
+                                    <p class="text-gray-600 dark:text-gray-300">Use 2–1,000 characters after trimming.</p>
+                                    <span class="shrink-0 tabular-nums" :class="dropReason.trim().length > 1000 ? 'text-rose-700 dark:text-rose-300' : 'text-gray-600 dark:text-gray-300'" x-text="`${dropReason.trim().length}/1000`"></span>
                                 </div>
-                                <p x-show="dropRemarksTouched && dropRemarks.trim().length < 2" x-cloak class="text-xs text-rose-700 dark:text-rose-300" role="status">Enter at least 2 non-whitespace characters.</p>
+                                <p x-show="dropReasonTouched && dropReason.trim().length < 2" x-cloak class="text-xs text-rose-700 dark:text-rose-300" role="status">Enter at least 2 non-whitespace characters.</p>
                                 <p x-show="dropError" x-cloak class="text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
                                 <div class="flex justify-end gap-2">
                                     <button type="button" @click="cancelDropForm()" :disabled="dropSubmitting" class="min-h-11 rounded-md border border-gray-300 px-4 text-sm font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">Cancel</button>
-                                    <button id="review-student-drop" type="button" @click="openDropConfirmation()" :disabled="!dropRemarksValid() || !panelStudent()?.can_record_attendance || dropSubmitting" class="min-h-11 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Review drop</button>
+                                    <button id="review-student-drop" type="button" @click="openDropConfirmation()" :disabled="!dropReasonValid() || !panelStudent()?.can_record_attendance || !panelStudent()?.can_drop_again || dropSubmitting" class="min-h-11 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Review drop</button>
                                 </div>
                             </section>
 
@@ -1542,9 +1562,12 @@
                     </div>
 
                     <footer class="shrink-0 border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
-                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the weekly absence-hours threshold. You can still refer the case to OSA after confirming the drop.</p>
+                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible && !panelStudent().is_permanent_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the weekly threshold for this drop cycle. Faculty may still refer the case to OSA after confirming.</p>
+                        <p x-show="panelStudent()?.drop_count >= standardDropLimit && panelStudent()?.can_drop_again" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">The next drop exceeds the standard limit of <span x-text="standardDropLimit"></span> and requires faculty discretion confirmation.</p>
+                        <p x-show="panelStudent()?.drop_count >= osaOfficeNoticeFromDrop" x-cloak class="mb-2 text-xs text-blue-800 dark:text-blue-300">From the second drop onward, the student should visit the OSA office for face-to-face guidance.</p>
+                        <p x-show="panelStudent() && !panelStudent().can_drop_again" x-cloak class="mb-2 text-xs text-rose-700 dark:text-rose-300">The maximum of <span x-text="maximumDropCount"></span> drops is already recorded for this subject. No further drop can be submitted.</p>
                         <p x-show="panelStudent()?.is_dropped" x-cloak class="mb-2 text-xs text-gray-600 dark:text-gray-300">This enrollment is already dropped. Its OSA and readmission status is shown above.</p>
-                        <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
+                        <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || !panelStudent()?.can_drop_again || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
                     </footer>
                 </aside>
             </div>
@@ -1561,11 +1584,14 @@
                     <h2 id="drop-confirm-title" class="text-lg font-semibold">Confirm student drop</h2>
                     <div id="drop-confirm-description" class="mt-4 space-y-3 text-sm">
                         <p><span class="font-semibold" x-text="panelStudent()?.student_name || ''"></span> · <span x-text="panelStudent()?.student_number || ''"></span></p>
-                        <p>Reason: <span class="font-semibold">Excessive absences</span></p>
-                        <p>Absence standing: <span x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours; <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% semester limit.</p>
-                        <p class="whitespace-pre-line">Remarks for OSA: <span x-text="dropRemarks.trim()"></span></p>
-                        <p x-show="!panelStudent()?.is_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This student has not reached the weekly absence-hours threshold. Are you sure you want to drop <span class="font-semibold" x-text="panelStudent()?.student_name || 'this student'"></span> anyway? The case will be referred to OSA for review.</p>
+                        <p><span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">Excessive absences</span></p>
+                        <p>Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>%.</p>
+                        <p class="whitespace-pre-line">Reason: <span x-text="dropReason.trim()"></span></p>
+                        <p x-show="!panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This student has not reached the weekly absence-hours threshold for this drop cycle. Are you sure you want to drop <span class="font-semibold" x-text="panelStudent()?.student_name || 'this student'"></span> anyway? The case will be referred to OSA for review.</p>
                         <p x-show="panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student is below the semester permanent-drop level. The existing weekly-hours rule allows this attendance referral.</p>
+                        <p x-show="panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-rose-50 p-3 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">The 20% semester absence rule for a permanent drop has been reached.</p>
+                        <p x-show="panelStudent()?.drop_count >= standardDropLimit" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This is drop number <span x-text="panelStudent()?.drop_count + 1"></span>. The usual limit is <span x-text="standardDropLimit"></span>; this additional drop is at faculty discretion.</p>
+                        <p x-show="panelStudent()?.drop_count + 1 >= osaOfficeNoticeFromDrop" x-cloak class="rounded-md bg-blue-50 p-3 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">From the second drop onward, the student should visit the OSA office for face-to-face guidance. OSA handles those in-person steps.</p>
                         <p>The student will be marked Dropped in <span class="font-semibold" x-text="courseSubjectCode || 'this subject'"></span>. The existing student readmission workflow determines when OSA reviews the case.</p>
                     </div>
                     <p x-show="dropError" x-cloak class="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
@@ -1594,6 +1620,9 @@
                 meetingMenu: { open: false, x: 0, y: 0, key: '' },
                 studentPanelData: config.studentPanelData || {},
                 courseSubjectCode: config.courseSubjectCode || '',
+                standardDropLimit: config.standardDropLimit,
+                maximumDropCount: config.maximumDropCount,
+                osaOfficeNoticeFromDrop: config.osaOfficeNoticeFromDrop,
                 meetingAttendanceEnabled: config.meetingAttendanceEnabled,
                 studentPanelOpen: false,
                 studentPanelLoading: false,
@@ -1605,8 +1634,8 @@
                 panelAttendanceError: '',
                 dropFormOpen: false,
                 dropConfirmOpen: false,
-                dropRemarks: '',
-                dropRemarksTouched: false,
+                dropReason: '',
+                dropReasonTouched: false,
                 dropError: '',
                 dropSubmitting: false,
 
@@ -1768,8 +1797,8 @@
                     this.studentPanelOpen = true;
                     this.dropFormOpen = false;
                     this.dropConfirmOpen = false;
-                    this.dropRemarks = '';
-                    this.dropRemarksTouched = false;
+                    this.dropReason = '';
+                    this.dropReasonTouched = false;
                     this.dropError = '';
                     this.panelAttendanceError = '';
                     if (focusCloseButton) {
@@ -1849,8 +1878,8 @@
                     this.studentPanelRequestId++;
                     this.dropConfirmOpen = false;
                     this.dropFormOpen = false;
-                    this.dropRemarks = '';
-                    this.dropRemarksTouched = false;
+                    this.dropReason = '';
+                    this.dropReasonTouched = false;
                     this.dropError = '';
                     this.$nextTick(() => {
                         const trigger = Array.from(document.querySelectorAll('[data-meeting-student-open]'))
@@ -1914,33 +1943,33 @@
                     this.postRecord(this.selectedStudentId, 'absent', value, this.studentRemarks[this.selectedStudentIndex], this.panelStudent()?.student_name || 'Student');
                 },
 
-                dropRemarksValid() {
-                    const length = this.dropRemarks.trim().length;
+                dropReasonValid() {
+                    const length = this.dropReason.trim().length;
 
-                    return length >= 2 && length <= 500;
+                    return length >= 2 && length <= 1000;
                 },
 
                 openDropForm() {
-                    if (!this.panelStudent()?.can_record_attendance) {
+                    if (!this.panelStudent()?.can_record_attendance || !this.panelStudent()?.can_drop_again) {
                         return;
                     }
 
                     this.dropFormOpen = true;
-                    this.dropRemarks = '';
-                    this.dropRemarksTouched = false;
+                    this.dropReason = '';
+                    this.dropReasonTouched = false;
                     this.dropError = '';
-                    this.$nextTick(() => document.getElementById('panel-drop-remarks')?.focus());
+                    this.$nextTick(() => document.getElementById('panel-drop-reason')?.focus());
                 },
 
                 cancelDropForm() {
                     this.dropFormOpen = false;
-                    this.dropRemarks = '';
-                    this.dropRemarksTouched = false;
+                    this.dropReason = '';
+                    this.dropReasonTouched = false;
                     this.dropError = '';
                 },
 
                 openDropConfirmation() {
-                    if (!this.dropRemarksValid() || !this.panelStudent()?.can_record_attendance) {
+                    if (!this.dropReasonValid() || !this.panelStudent()?.can_record_attendance || !this.panelStudent()?.can_drop_again) {
                         return;
                     }
 
@@ -1987,7 +2016,7 @@
                 async submitStudentDrop() {
                     const student = this.panelStudent();
 
-                    if (!student || !this.dropRemarksValid() || this.dropSubmitting) {
+                    if (!student || !student.can_drop_again || !this.dropReasonValid() || this.dropSubmitting) {
                         return;
                     }
 
@@ -2006,7 +2035,8 @@
                             body: JSON.stringify({
                                 meeting_panel: true,
                                 referral_type: 'attendance',
-                                remarks_for_osa: this.dropRemarks.trim()
+                                drop_confirmed: true,
+                                instructor_reason: this.dropReason.trim()
                             })
                         });
                         const data = await response.json();
@@ -2025,13 +2055,18 @@
                         updatedStudent.enrollment_status = 'dropped';
                         updatedStudent.osa_status = drop.osa_status;
                         updatedStudent.drop_count = drop.sequence;
+                        updatedStudent.can_drop_again = drop.can_drop_again;
+                        updatedStudent.drop_cycle_absence_hours = 0;
                         updatedStudent.drop_history_line = `${drop.sequence} total, ${updatedStudent.unexcused_drop_count} unexcused · latest ${drop.date}, ${Number(drop.absence_hours).toFixed(2)} hours · ${drop.status}`;
                         this.studentScores[this.selectedStudentId].is_dropped = true;
+                        this.studentScores[this.selectedStudentId].drop_count = drop.sequence;
+                        this.studentScores[this.selectedStudentId].can_drop_again = drop.can_drop_again;
+                        this.studentScores[this.selectedStudentId].drop_cycle_absence_hours = 0;
                         this.studentScores[this.selectedStudentId].is_drop_eligible = false;
                         this.studentScores[this.selectedStudentId].is_permanent_drop_eligible = drop.type === 'permanent';
                         this.dropFormOpen = false;
                         this.dropConfirmOpen = false;
-                        this.dropRemarks = '';
+                        this.dropReason = '';
                         this.showToast(data.message || `${student.student_name} was dropped and referred to OSA.`);
                     } catch (error) {
                         this.dropConfirmOpen = false;
@@ -2119,7 +2154,7 @@
                         return 'border-rose-500 ring-1 ring-inset ring-rose-500/40';
                     }
 
-                    if (Number(score.absent_hours) >= Number(score.weekly_drop_threshold_hours) * 0.8) {
+                    if (Number(score.drop_cycle_absence_hours) >= Number(score.weekly_drop_threshold_hours) * 0.8) {
                         return 'border-amber-500 ring-1 ring-inset ring-amber-500/40';
                     }
 
@@ -2131,7 +2166,7 @@
                     const threshold = Number(score.weekly_drop_threshold_hours) || 0;
 
                     return threshold > 0
-                        ? Math.min(100, Math.max(0, (Number(score.absent_hours) / threshold) * 100))
+                        ? Math.min(100, Math.max(0, (Number(score.drop_cycle_absence_hours) / threshold) * 100))
                         : 0;
                 },
 
@@ -2215,6 +2250,7 @@
                         pill_class: this.getPillClass(stats.overall_score),
                         score_text: stats.overall_score == 100 ? '100 / 100' : parseFloat(stats.overall_score).toFixed(2) + ' / 100',
                         absent_hours: stats.absent_hours,
+                        drop_cycle_absence_hours: stats.drop_cycle_absence_hours,
                         maximum_absence_hours: stats.maximum_absence_hours,
                         weekly_drop_threshold_hours: stats.weekly_drop_threshold_hours,
                         absence_percentage: stats.absence_percentage,
@@ -2230,6 +2266,7 @@
                     if (this.studentPanelData[enrollmentId]) {
                         Object.assign(this.studentPanelData[enrollmentId], {
                             absent_hours: stats.absent_hours,
+                            drop_cycle_absence_hours: stats.drop_cycle_absence_hours,
                             maximum_absence_hours: stats.maximum_absence_hours,
                             weekly_drop_threshold_hours: stats.weekly_drop_threshold_hours,
                             absence_percentage: stats.absence_percentage,

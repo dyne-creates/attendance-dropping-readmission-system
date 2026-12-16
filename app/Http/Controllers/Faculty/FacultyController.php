@@ -173,6 +173,7 @@ class FacultyController extends Controller
 
             foreach ($enrollments as $enrollment) {
                 $absentHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
+                $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
                 if ($enrollment->status === 'dropped') {
                     $droppedCount++;
                 }
@@ -286,11 +287,12 @@ class FacultyController extends Controller
                     'osa_status_class' => $osaStatusClass,
                     'drop_history' => $dropHistory,
                     'absent_hours' => $absentHours,
+                    'drop_cycle_absence_hours' => $dropCycleAbsenceHours,
                     'maximum_absence_hours' => $maximumAbsenceHours,
                     'weekly_drop_threshold_hours' => $weeklyDropThresholdHours,
                     'absence_percentage' => $this->attendanceService->calculateAbsencePercentage($course, $absentHours),
                     'maximum_absence_percentage' => $this->attendanceService->maximumAllowableAbsencePercentage(),
-                    'is_drop_eligible' => $canRecordAttendance && $absentHours >= $weeklyDropThresholdHours,
+                    'is_drop_eligible' => $canRecordAttendance && $dropCycleAbsenceHours >= $weeklyDropThresholdHours,
                     'is_permanent_drop_eligible' => $canRecordAttendance && $absentHours >= $maximumAbsenceHours,
                     'presences' => $presences,
                     'lates' => $lates,
@@ -1028,8 +1030,9 @@ class FacultyController extends Controller
             ]);
         }
 
-        $enrollment->load('attendanceRecords');
+        $enrollment->load('attendanceRecords', 'latestDroppingTransaction');
         $absentHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
+        $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
         $overallScore = $this->attendanceService->calculateOverallScore($enrollment->attendanceRecords);
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($course);
         $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($course);
@@ -1049,11 +1052,12 @@ class FacultyController extends Controller
                 'stats' => [
                     'overall_score' => $overallScore,
                     'absent_hours' => $absentHours,
+                    'drop_cycle_absence_hours' => $dropCycleAbsenceHours,
                     'maximum_absence_hours' => $maximumAbsenceHours,
                     'weekly_drop_threshold_hours' => $weeklyDropThresholdHours,
                     'absence_percentage' => $this->attendanceService->calculateAbsencePercentage($course, $absentHours),
                     'maximum_absence_percentage' => $this->attendanceService->maximumAllowableAbsencePercentage(),
-                    'is_drop_eligible' => $absentHours >= $weeklyDropThresholdHours,
+                    'is_drop_eligible' => $dropCycleAbsenceHours >= $weeklyDropThresholdHours,
                     'is_permanent_drop_eligible' => $absentHours >= $maximumAbsenceHours,
                     'presences' => $enrollment->attendanceRecords->where('status', 'present')->count(),
                     'lates' => $enrollment->attendanceRecords->where('status', 'late')->count(),
@@ -1092,46 +1096,88 @@ class FacultyController extends Controller
             return back()->with('info', 'This student is already marked as dropped.');
         }
 
-        if ($request->boolean('meeting_panel')) {
-            $remarksForOsa = $request->input('remarks_for_osa');
+        $isMeetingPanelRequest = $request->boolean('meeting_panel');
+
+        if ($isMeetingPanelRequest) {
+            $instructorReason = $request->input('instructor_reason');
             $request->merge([
-                'remarks_for_osa' => is_string($remarksForOsa) ? trim($remarksForOsa) : $remarksForOsa,
+                'instructor_reason' => is_string($instructorReason) ? trim($instructorReason) : $instructorReason,
             ]);
             $validated = $request->validate([
                 'meeting_panel' => ['required', 'boolean'],
                 'referral_type' => ['required', 'in:attendance'],
-                'remarks_for_osa' => ['required', 'string', 'min:2', 'max:500', 'regex:/\S/'],
+                'drop_confirmed' => ['required', 'accepted'],
+                'instructor_reason' => ['required', 'string', 'min:2', 'max:1000', 'regex:/\S/'],
             ]);
             $referralType = $validated['referral_type'];
-            $instructorReason = $validated['remarks_for_osa'];
+            $instructorReason = $validated['instructor_reason'];
         } else {
             $validated = $request->validate([
                 'referral_type' => ['nullable', 'in:attendance,circumstance'],
+                'drop_confirmed' => ['nullable', 'boolean'],
                 'instructor_reason' => ['required', 'string', 'max:1000'],
             ]);
             $referralType = $validated['referral_type'] ?? 'attendance';
             $instructorReason = $validated['instructor_reason'];
         }
 
-        $enrollment->loadMissing('course.schedules', 'attendanceRecords');
+        $dropConfirmed = $request->boolean('drop_confirmed');
+        $enrollment->loadMissing('course.schedules', 'attendanceRecords', 'latestDroppingTransaction');
         $absenceHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
+        $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($enrollment->course);
         $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($enrollment->course);
 
-        $dropType = match (true) {
-            $absenceHours >= $maximumAbsenceHours => DroppingTransaction::TYPE_PERMANENT,
-            $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
-            $absenceHours < $weeklyDropThresholdHours => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
-            default => DroppingTransaction::TYPE_WEEKLY_HOURS,
-        };
         try {
-            $drop = DB::transaction(function () use ($enrollment, $faculty, $absenceHours, $dropType, $instructorReason): DroppingTransaction {
-                $enrollment->update(['status' => 'dropped']);
+            $result = DB::transaction(function () use (
+                $enrollment,
+                $faculty,
+                $absenceHours,
+                $dropCycleAbsenceHours,
+                $maximumAbsenceHours,
+                $weeklyDropThresholdHours,
+                $referralType,
+                $dropConfirmed,
+                $instructorReason,
+            ): array {
+                $lockedEnrollment = Enrollment::query()
+                    ->whereKey($enrollment->enrollment_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $lockedEnrollment->load('latestDroppingTransaction.latestProcessedReadmissionRequest');
 
-                $sequence = DroppingTransaction::where('enrollment_id', $enrollment->enrollment_id)->count() + 1;
+                if (! $lockedEnrollment->canRecordAttendance()) {
+                    return ['status' => 'already_dropped', 'drop' => null];
+                }
+
+                $dropCount = DroppingTransaction::query()
+                    ->where('enrollment_id', $lockedEnrollment->enrollment_id)
+                    ->count();
+
+                if ($dropCount >= DroppingTransaction::MAX_SYSTEM_DROP_COUNT) {
+                    return ['status' => 'drop_limit_reached', 'drop' => null];
+                }
+
+                if ($dropCount >= DroppingTransaction::STANDARD_DROP_LIMIT && ! $dropConfirmed) {
+                    return ['status' => 'fourth_drop_requires_confirmation', 'drop' => null];
+                }
+
+                if ($dropCycleAbsenceHours < $weeklyDropThresholdHours && ! $dropConfirmed) {
+                    return ['status' => 'below_threshold_requires_confirmation', 'drop' => null];
+                }
+
+                $dropType = match (true) {
+                    $absenceHours >= $maximumAbsenceHours => DroppingTransaction::TYPE_PERMANENT,
+                    $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
+                    $dropCycleAbsenceHours < $weeklyDropThresholdHours => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
+                    default => DroppingTransaction::TYPE_WEEKLY_HOURS,
+                };
+
+                $lockedEnrollment->update(['status' => 'dropped']);
+                $sequence = $dropCount + 1;
 
                 $drop = DroppingTransaction::create([
-                    'enrollment_id' => $enrollment->enrollment_id,
+                    'enrollment_id' => $lockedEnrollment->enrollment_id,
                     'dropped_by' => $faculty->faculty_id,
                     'absence_hours_at_drop' => $absenceHours,
                     'sequence_in_cycle' => $sequence,
@@ -1150,9 +1196,30 @@ class FacultyController extends Controller
                     ]);
                 }
 
-                return $drop;
+                return ['status' => 'created', 'drop' => $drop];
             });
 
+            if ($result['status'] !== 'created') {
+                [$status, $message] = match ($result['status']) {
+                    'drop_limit_reached' => [422, 'This enrollment has reached the '.DroppingTransaction::MAX_SYSTEM_DROP_COUNT.'-drop maximum. No additional drops can be recorded.'],
+                    'fourth_drop_requires_confirmation' => [422, 'This is drop number '.(DroppingTransaction::STANDARD_DROP_LIMIT + 1).' and requires explicit faculty discretion confirmation.'],
+                    'below_threshold_requires_confirmation' => [422, 'This drop is below the weekly threshold and requires explicit faculty confirmation.'],
+                    default => [409, 'This student is already marked as dropped.'],
+                };
+
+                if ($request->wantsJson()) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => $message,
+                    ], $status);
+                }
+
+                return back()->with($status === 409 ? 'info' : 'error', $message);
+            }
+
+            /** @var DroppingTransaction $drop */
+            $drop = $result['drop'];
+            $dropType = $drop->drop_type;
             $message = $dropType === DroppingTransaction::TYPE_PERMANENT
                 ? "Student {$enrollment->student->fullName} has been marked for permanent dropping and referred to OSA. The stated reason has been recorded for OSA. OSA may still review a readmission request."
                 : ($dropType === DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL
@@ -1165,6 +1232,7 @@ class FacultyController extends Controller
                     'message' => $message,
                     'drop' => [
                         'sequence' => $drop->sequence_in_cycle,
+                        'can_drop_again' => $drop->sequence_in_cycle < DroppingTransaction::MAX_SYSTEM_DROP_COUNT,
                         'date' => $drop->drop_date?->format('M j, Y'),
                         'absence_hours' => (float) $drop->absence_hours_at_drop,
                         'type' => $drop->drop_type,

@@ -137,7 +137,7 @@
                     </div>
                     @if ($request->instructor_reason)
                         <div class="sm:col-span-2">
-                            <dt class="text-sm font-medium muted">Faculty reason for dropping the student</dt>
+                            <dt class="text-sm font-medium muted">Reason for drop</dt>
                             <dd class="mt-1 whitespace-pre-line text-sm">{{ $request->instructor_reason }}</dd>
                         </div>
                     @endif

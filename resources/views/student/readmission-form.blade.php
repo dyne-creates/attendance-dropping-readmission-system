@@ -8,7 +8,7 @@
     <div class="page space-y-6">
         <x-flash-messages />
 
-        @if ($dropCount >= 2)
+        @if ($dropCount >= \App\Models\DroppingTransaction::OSA_OFFICE_NOTICE_FROM_DROP)
             <div x-data="{ showOsaNotice: true }" x-show="showOsaNotice" x-cloak
                  class="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-gray-950/70 p-4"
                  role="presentation">
@@ -17,10 +17,11 @@
                     <div class="space-y-4">
                         <div>
                             <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">OSA guidance</p>
-                            <h2 id="multiple-drop-notice-heading" class="mt-1 text-xl font-semibold">Please visit the OSA site</h2>
+                            <h2 id="multiple-drop-notice-heading" class="mt-1 text-xl font-semibold">Please visit the OSA office</h2>
                             <p class="muted mt-2 text-sm">
                                 This is drop number {{ $dropCount }} from this class.
-                                Please visit the OSA site for guidance. You can still submit your readmission request below.
+                                Please visit the OSA office for face-to-face guidance; OSA will handle the in-person steps.
+                                You can still submit your online readmission request below.
                             </p>
                         </div>
                         <div class="flex justify-end">
