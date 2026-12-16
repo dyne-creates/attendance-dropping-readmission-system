@@ -136,12 +136,8 @@
                         <p class="muted">
                             The first worksheet must contain subject and schedule details, plus student IDs,
                             names, programs, year levels, and email addresses. The import creates the course,
-                            schedule, student profiles, new student login accounts, and enrollments together.
-                            Existing students are matched by student ID.
-                        </p>
-                        <p class="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-                            New student accounts use the initial password
-                            <code class="font-mono">passwords</code>. Change this before using the accounts with real student data.
+                            schedule, student profiles and accounts for new IDs, and enrollments. Imported students
+                            can sign in with their University Google account. Existing students are matched by student ID.
                         </p>
                         <p class="text-xs muted">
                             Schedule hours are used to calculate weekly hours; semester hours use the app's 18-week convention.

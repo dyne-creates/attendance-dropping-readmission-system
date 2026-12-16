@@ -342,7 +342,7 @@ class FacultyCourseController extends Controller
                             'name' => $studentData['first_name'].' '.$studentData['last_name'],
                             'role' => 'student',
                             'email' => $studentData['email'],
-                            'password' => 'passwords',
+                            'password' => null,
                         ]);
                     }
 

@@ -10,7 +10,6 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class FacultyCourseImportTest extends TestCase
@@ -75,7 +74,7 @@ class FacultyCourseImportTest extends TestCase
             $this->assertSame(1, $student->year_level);
             $this->assertSame('School of Information Technology', $student->department);
             $this->assertSame('student', $student->user->role);
-            $this->assertTrue(Hash::check('passwords', $student->user->password));
+            $this->assertNull($student->user->password);
         } finally {
             if (file_exists($workbookPath)) {
                 unlink($workbookPath);
@@ -195,8 +194,9 @@ class FacultyCourseImportTest extends TestCase
 
         $response = $this->actingAs($facultyUser)->get(route('faculty.courses.import'));
 
-        $response->assertSee('Import subject class list');
-        $response->assertSee('passwords');
+        $response->assertSee('Import subject class list')
+            ->assertSee('University Google account')
+            ->assertDontSee('passwords');
     }
 
     public function test_faculty_can_open_the_class_list_import_modal_from_subjects(): void
@@ -206,6 +206,8 @@ class FacultyCourseImportTest extends TestCase
         $response = $this->actingAs($facultyUser)->get(route('faculty.subjects'));
 
         $response->assertSee('Import subject class list')
+            ->assertSee('University Google account')
+            ->assertDontSee('passwords')
             ->assertSee('@click="$dispatch(\'open-class-list-import\')"', false)
             ->assertSee('@open-class-list-import.window="showClassListImport = true"', false)
             ->assertSee('x-data="{ showClassListImport: false }"', false)
