@@ -220,7 +220,6 @@ class FacultyCourseController extends Controller
     private function importParsedClassList(array $classList, FacultyMember $faculty): string
     {
         $this->assertNoDuplicateScheduleInputs($classList['schedules']);
-        $this->assertNoRoomScheduleConflicts($classList['schedules']);
 
         $studentsByNumber = Student::with('user')
             ->whereIn('student_number', collect($classList['students'])->pluck('student_number'))
@@ -253,7 +252,7 @@ class FacultyCourseController extends Controller
 
         $schoolYearDates = $this->schoolYearDates($classList['school_year_label'], $classList['semester']);
 
-        DB::transaction(function () use ($classList, $faculty, $schoolYearDates, $studentsByNumber, $usersByEmail): void {
+        $importMessage = DB::transaction(function () use ($classList, $faculty, $schoolYearDates, $studentsByNumber, $usersByEmail): string {
             $schoolYear = SchoolYear::firstOrCreate(
                 [
                     'year_label' => $classList['school_year_label'],
@@ -262,17 +261,55 @@ class FacultyCourseController extends Controller
                 $schoolYearDates ?? [],
             );
 
-            $courseExists = Course::query()
+            $existingCourse = Course::query()
                 ->where('faculty_id', $faculty->faculty_id)
                 ->where('school_year_id', $schoolYear->school_year_id)
                 ->where('subject_code', $classList['subject_code'])
                 ->where('section', $classList['section'])
-                ->exists();
+                ->first();
 
-            if ($courseExists) {
-                throw ValidationException::withMessages([
-                    'file' => 'This subject code and section already exist for the selected faculty and school year.',
-                ]);
+            $this->assertNoRoomScheduleConflicts($classList['schedules'], $existingCourse);
+
+            if ($existingCourse !== null) {
+                $rosterStudentIds = collect($classList['students'])
+                    ->map(function (array $studentData) use ($studentsByNumber): ?string {
+                        $student = $studentsByNumber->get($studentData['student_number']);
+
+                        return $student === null ? null : (string) $student->student_id;
+                    })
+                    ->sort()
+                    ->values();
+                $enrolledStudentIds = $existingCourse->enrollments()
+                    ->pluck('student_id')
+                    ->map(fn (int|string $studentId): string => (string) $studentId)
+                    ->sort()
+                    ->values();
+
+                if ($rosterStudentIds->contains(null) || $rosterStudentIds->all() !== $enrolledStudentIds->all()) {
+                    throw ValidationException::withMessages([
+                        'file' => 'This subject code and section already exist for the selected faculty and school year.',
+                    ]);
+                }
+
+                $updatedStudentCount = 0;
+
+                foreach ($classList['students'] as $studentData) {
+                    $student = $studentsByNumber->get($studentData['student_number']);
+
+                    if ($student !== null && $this->fillMissingAcademicDetails($student, $studentData, $classList['department'])) {
+                        $updatedStudentCount++;
+                    }
+                }
+
+                if ($updatedStudentCount === 0) {
+                    throw ValidationException::withMessages([
+                        'file' => 'This subject code and section already exist for the selected faculty and school year.',
+                    ]);
+                }
+
+                $studentLabel = $updatedStudentCount === 1 ? 'student' : 'students';
+
+                return "Roster already imported; filled missing academic details for {$updatedStudentCount} {$studentLabel}.";
             }
 
             $course = Course::create([
@@ -324,6 +361,8 @@ class FacultyCourseController extends Controller
                     }
                 }
 
+                $this->fillMissingAcademicDetails($student, $studentData, $classList['department']);
+
                 if (isset($enrolledStudentIds[$student->student_id])) {
                     continue;
                 }
@@ -337,9 +376,42 @@ class FacultyCourseController extends Controller
                     'cycle_number' => 1,
                 ]);
             }
+
+            $studentCount = count($classList['students']);
+            $studentLabel = $studentCount === 1 ? 'student' : 'students';
+
+            return "Imported {$classList['subject_code']} with {$studentCount} {$studentLabel}.";
         });
 
-        return "Imported {$classList['subject_code']} with ".count($classList['students']).' students.';
+        return $importMessage;
+    }
+
+    /**
+     * @param  array{program: string, year_level: int}  $studentData
+     */
+    private function fillMissingAcademicDetails(Student $student, array $studentData, string $department): bool
+    {
+        $missingDetails = [];
+
+        if (blank($student->department)) {
+            $missingDetails['department'] = $department;
+        }
+
+        if ($student->year_level === null) {
+            $missingDetails['year_level'] = $studentData['year_level'];
+        }
+
+        if (blank($student->program)) {
+            $missingDetails['program'] = $studentData['program'];
+        }
+
+        if ($missingDetails === []) {
+            return false;
+        }
+
+        $student->fill($missingDetails)->save();
+
+        return true;
     }
 
     private function uploadErrorMessage(UploadedFile $file): string

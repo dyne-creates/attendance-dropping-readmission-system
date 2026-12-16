@@ -47,6 +47,11 @@ class StudentReadmissionTest extends TestCase
         $response->assertSee($student->student_number);
         $response->assertSee($student->first_name);
         $response->assertSee($student->last_name);
+        $response->assertSee('Year level')
+            ->assertSee('2')
+            ->assertSee('School / college')
+            ->assertSee('School of Information Technology')
+            ->assertSee('BSIT');
         $response->assertSee('Introduction to Computing');
         $response->assertSee('CS1A');
         $response->assertSee('Times dropped from this class');
@@ -171,6 +176,11 @@ class StudentReadmissionTest extends TestCase
         $response->assertOk();
         $response->assertSee('Dental and medical concerns');
         $response->assertSee($student->honorifics);
+        $response->assertSee('Year level')
+            ->assertSee('2')
+            ->assertSee('School / college')
+            ->assertSee('School of Information Technology')
+            ->assertSee('BSIT');
         $response->assertSee('Parent Example');
         $response->assertSee('09171234567');
         $response->assertSee('Oct 5, 2026');

@@ -73,9 +73,83 @@ class FacultyCourseImportTest extends TestCase
             $this->assertSame('BABAN', $student->last_name);
             $this->assertSame('BSIT-SD', $student->program);
             $this->assertSame(1, $student->year_level);
-            $this->assertSame('SCHOOL OF INFORMATION TECHNOLOGY', $student->department);
+            $this->assertSame('School of Information Technology', $student->department);
             $this->assertSame('student', $student->user->role);
             $this->assertTrue(Hash::check('passwords', $student->user->password));
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
+    }
+
+    public function test_import_fills_missing_details_for_existing_students_and_can_repair_an_already_imported_roster(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $studentUser = User::factory()->create([
+            'name' => 'DWAYNE HINNONG',
+            'email' => '20254632@s.ubaguio.edu',
+        ]);
+        $student = Student::create([
+            'user_id' => $studentUser->user_id,
+            'student_number' => '20254632',
+            'first_name' => 'DWAYNE',
+            'last_name' => 'HINNONG',
+        ]);
+        $workbookPath = $this->createClassListWorkbook([
+            ['20254632', 'HINNONG, DWAYNE', 'BSIT-NC', 'Second Year', '20254632@s.ubaguio.edu'],
+        ]);
+
+        try {
+            $this->actingAs($facultyUser)
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.subjects'))
+                ->assertSessionHas('success', 'Imported AGLDEV1 with 1 student.');
+
+            $this->assertDatabaseHas('students', [
+                'student_id' => $student->student_id,
+                'department' => 'School of Information Technology',
+                'year_level' => 2,
+                'program' => 'BSIT-NC',
+            ]);
+            $this->assertDatabaseCount('courses', 1);
+            $this->assertDatabaseCount('enrollments', 1);
+
+            $student->update([
+                'department' => null,
+                'year_level' => null,
+                'program' => null,
+            ]);
+
+            $this->actingAs($facultyUser)
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.subjects'))
+                ->assertSessionHas('success', 'Roster already imported; filled missing academic details for 1 student.');
+
+            $this->assertDatabaseHas('students', [
+                'student_id' => $student->student_id,
+                'department' => 'School of Information Technology',
+                'year_level' => 2,
+                'program' => 'BSIT-NC',
+            ]);
+            $this->assertDatabaseCount('courses', 1);
+            $this->assertDatabaseCount('enrollments', 1);
         } finally {
             if (file_exists($workbookPath)) {
                 unlink($workbookPath);
@@ -183,8 +257,8 @@ class FacultyCourseImportTest extends TestCase
                     ],
                 ]);
 
-            $response->assertSee('Imported AGLDEV1 with 1 students.')
-                ->assertSee('Imported NET101 with 1 students.')
+            $response->assertSee('Imported AGLDEV1 with 1 student.')
+                ->assertSee('Imported NET101 with 1 student.')
                 ->assertSee('class-list-conflict.xlsx: The email '.$facultyUser->email);
 
             $this->assertDatabaseCount('courses', 2);

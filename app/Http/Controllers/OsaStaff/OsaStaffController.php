@@ -233,6 +233,7 @@ class OsaStaffController extends Controller
                 'students.first_name',
                 'students.last_name',
                 'students.honorifics',
+                'students.department',
                 'students.program',
                 'students.year_level',
                 'courses.subject_code',

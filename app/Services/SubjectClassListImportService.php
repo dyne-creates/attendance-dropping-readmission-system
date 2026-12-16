@@ -104,12 +104,16 @@ class SubjectClassListImportService
             throw new InvalidArgumentException('The workbook header must include the school or department name.');
         }
 
-        $department = trim($departmentMatch[1]);
+        $department = mb_convert_case(mb_strtolower(trim($departmentMatch[1])), MB_CASE_TITLE, 'UTF-8');
         if ($department === '' || mb_strlen($department) > 100) {
             throw new InvalidArgumentException('The school or department name in the workbook header is invalid.');
         }
 
-        return $department;
+        return preg_replace_callback(
+            '/\b(Of|And|The|For|In|On|At|To|By|Or)\b/u',
+            fn (array $match): string => mb_strtolower($match[0]),
+            $department,
+        ) ?? $department;
     }
 
     /**

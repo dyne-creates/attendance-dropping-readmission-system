@@ -61,12 +61,17 @@
 
                     <div>
                         <dt class="text-sm font-medium muted">Year level</dt>
-                        <dd class="mt-1 text-sm">{{ $request->year_level }}</dd>
+                        <dd class="mt-1 text-sm">{{ $request->year_level ?? 'Not provided' }}</dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-sm font-medium muted">School / college</dt>
+                        <dd class="mt-1 text-sm">{{ $request->department ?? 'Not provided' }}</dd>
                     </div>
 
                     <div class="sm:col-span-2">
                         <dt class="text-sm font-medium muted">Program</dt>
-                        <dd class="mt-1 text-sm">{{ $request->program }}</dd>
+                        <dd class="mt-1 text-sm">{{ $request->program ?? 'Not provided' }}</dd>
                     </div>
                 </dl>
             </section>
