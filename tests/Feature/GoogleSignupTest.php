@@ -218,6 +218,28 @@ class GoogleSignupTest extends TestCase
         $this->assertSame('google-user-123', $user->fresh()->google_id);
     }
 
+    public function test_imported_student_account_can_sign_in_with_google_without_a_password(): void
+    {
+        $email = '20254611@s.ubaguio.edu';
+        $user = User::factory()->create([
+            'email' => $email,
+            'password' => null,
+        ]);
+        $user->student()->create([
+            'student_number' => '20254611',
+            'first_name' => 'Dwayne',
+            'last_name' => 'Hinnong',
+        ]);
+        $this->fakeGoogleAccount($email);
+
+        $response = $this->withSession(['google_auth_intent' => 'login'])
+            ->get(route('google.callback'));
+
+        $response->assertRedirect(route('student.dashboard'));
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->password);
+    }
+
     public function test_google_login_rejects_account_linked_to_a_different_google_id(): void
     {
         $user = User::factory()->create([

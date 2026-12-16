@@ -40,14 +40,9 @@
                     number, name, program, year level, and email in the roster.
                 </p>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
-                    The import creates the course, schedule, student profiles, login accounts for new students, and enrollments
-                    together. Existing students are matched by student ID.
+                    The import creates the course, schedule, student profiles and accounts for new IDs, and enrollments.
+                    Imported students can sign in with their University Google account. Existing students are matched by student ID.
                 </p>
-                <div class="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-                    <span class="font-semibold">Initial student login:</span>
-                    New student accounts will share the password <code class="font-mono">passwords</code>.
-                    Change this before using the accounts with real student data.
-                </div>
                 <p class="text-xs text-gray-500 dark:text-gray-400">
                     Schedule hours are used to calculate weekly hours; total semester hours use the app's 18-week convention.
                     A missing First Semester 2026–2027 term is created using August 10–December 18, 2026.
