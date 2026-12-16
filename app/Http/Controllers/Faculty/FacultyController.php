@@ -1118,23 +1118,10 @@ class FacultyController extends Controller
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($enrollment->course);
         $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($enrollment->course);
 
-        if ($referralType === 'attendance' && $absenceHours < $weeklyDropThresholdHours) {
-            $message = sprintf(
-                'This student can be dropped to OSA after reaching %.2f accumulated absence hours (the course weekly hours); current total is %.2f hours.',
-                $weeklyDropThresholdHours,
-                $absenceHours,
-            );
-
-            if ($request->wantsJson()) {
-                return response()->json(['success' => false, 'error' => $message], 422);
-            }
-
-            return back()->with('error', $message);
-        }
-
         $dropType = match (true) {
             $absenceHours >= $maximumAbsenceHours => DroppingTransaction::TYPE_PERMANENT,
             $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
+            $absenceHours < $weeklyDropThresholdHours => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
             default => DroppingTransaction::TYPE_WEEKLY_HOURS,
         };
         try {
