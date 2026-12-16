@@ -12,7 +12,7 @@
     $initialRemarks = [];
     $gridRecords = [];
     $studentScores = [];
-    $todayDateStr = \Carbon\Carbon::parse($selectedDate)->toDateString();
+    $studentPanelData = [];
 
     if (isset($enrollmentRows)) {
         foreach ($enrollmentRows as $idx => $row) {
@@ -39,6 +39,39 @@
                 'is_drop_eligible' => $row['is_drop_eligible'],
                 'is_permanent_drop_eligible' => $row['is_permanent_drop_eligible'],
                 'is_dropped' => $row['status'] === 'dropped' && ! $row['can_record_attendance'],
+                'presences' => $row['presences'],
+                'lates' => $row['lates'],
+                'absences' => $row['absences'],
+                'excused' => $row['excused'],
+            ];
+
+            $studentPanelData[$eId] = [
+                'student_name' => $row['student']->fullName,
+                'student_number' => $row['student']->student_number,
+                'program' => $row['student']->program,
+                'year_level' => $row['student']->year_level,
+                'department' => $row['student']->department,
+                'enrollment_status' => $row['status'],
+                'osa_status' => $row['osa_status'],
+                'drop_count' => $row['drop_count'],
+                'unexcused_drop_count' => $row['unexcused_drop_count'],
+                'absent_hours' => $row['absent_hours'],
+                'maximum_absence_hours' => $row['maximum_absence_hours'],
+                'weekly_drop_threshold_hours' => $row['weekly_drop_threshold_hours'],
+                'absence_percentage' => $row['absence_percentage'],
+                'maximum_absence_percentage' => $row['maximum_absence_percentage'],
+                'presences' => $row['presences'],
+                'lates' => $row['lates'],
+                'absences' => $row['absences'],
+                'excused' => $row['excused'],
+                'can_record_attendance' => $row['can_record_attendance'],
+                'is_drop_eligible' => $row['is_drop_eligible'],
+                'is_permanent_drop_eligible' => $row['is_permanent_drop_eligible'],
+                'is_dropped' => $row['status'] === 'dropped' && ! $row['can_record_attendance'],
+                'drop_history_line' => $row['drop_count'] === 0
+                    ? 'No drops on record'
+                    : $row['drop_count'].' total, '.$row['unexcused_drop_count'].' unexcused',
+                'drop_url' => route('faculty.enrollments.drop', $row['enrollment']),
             ];
         }
     }
@@ -97,7 +130,10 @@
              initialRemarks: @js($initialRemarks),
              initialGridRecords: @js($gridRecords),
              initialStudentScores: @js($studentScores),
+             studentPanelData: @js($studentPanelData),
+             courseSubjectCode: @js($selectedCourse?->subject_code),
              meetingHoursByKey: @js($meetingHoursByKey),
+             meetingAttendanceEnabled: @js($canCheckAttendance),
              selectedDate: @js($selectedDate),
              selectedMeetingKey: @js($selectedDate.'|'.($selectedSchedule?->schedule_id ?? '')),
              activeTab: @js($activeTab),
@@ -469,7 +505,7 @@
                 {{-- The Blackboard Ultra Meeting Grid Table --}}
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-xs overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full border-collapse">
+                        <table class="faculty-meeting-roster w-full border-collapse">
                             <thead>
                                 <tr class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-none">
                                     {{-- Column 1: Student --}}
@@ -544,6 +580,9 @@
 
                                     <tr data-student-number="{{ $student->student_number }}"
                                         data-student-name="{{ $student->fullName }}"
+                                        data-enrollment-id="{{ $enrollment->enrollment_id }}"
+                                        :data-student-selected="selectedStudentId === {{ $enrollment->enrollment_id }} ? 'true' : 'false'"
+                                        :class="{ 'opacity-60 bg-gray-50/50 dark:bg-gray-800/30': studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped }"
                                         x-show="meetingStudentMatches({{ $index }}, @js($student->fullName), @js($student->student_number))"
                                         @class(['hover:bg-gray-50/60 dark:hover:bg-gray-700/30 transition-colors', 'opacity-60 bg-gray-50/50' => $isDropped])>
 
@@ -559,7 +598,7 @@
                                                 'py-4 px-4 text-center border-r border-b border-gray-200 dark:border-gray-700 bb-meeting-cell transition-colors',
                                                 'cursor-pointer hover:bg-gray-100/70 dark:hover:bg-gray-700/60' => $canRecordStudentAttendance,
                                             ])
-                                            :class="{ 'bb-meeting-cell-active-present': studentStatuses[{{ $index }}] === 'present' }"
+                                            :class="{ 'bb-meeting-cell-active-present': studentStatuses[{{ $index }}] === 'present', 'pointer-events-none opacity-50': studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped }"
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'present', @js($student->fullName))"
                                             @endif
@@ -576,7 +615,7 @@
                                                 'py-4 px-4 text-center border-r border-b border-gray-200 dark:border-gray-700 bb-meeting-cell transition-colors',
                                                 'cursor-pointer hover:bg-gray-100/70 dark:hover:bg-gray-700/60' => $canRecordStudentAttendance,
                                             ])
-                                            :class="{ 'bb-meeting-cell-active-late': studentStatuses[{{ $index }}] === 'late' }"
+                                            :class="{ 'bb-meeting-cell-active-late': studentStatuses[{{ $index }}] === 'late', 'pointer-events-none opacity-50': studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped }"
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'late', @js($student->fullName))"
                                             @endif
@@ -594,7 +633,7 @@
                                                 'py-4 px-4 text-center border-r border-b border-gray-200 dark:border-gray-700 bb-meeting-cell transition-colors',
                                                 'cursor-pointer hover:bg-gray-100/70 dark:hover:bg-gray-700/60' => $canRecordStudentAttendance,
                                             ])
-                                            :class="{ 'bb-meeting-cell-active-absent': studentStatuses[{{ $index }}] === 'absent' }"
+                                            :class="{ 'bb-meeting-cell-active-absent': studentStatuses[{{ $index }}] === 'absent', 'pointer-events-none opacity-50': studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped }"
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'absent', @js($student->fullName))"
                                             @endif
@@ -607,8 +646,8 @@
                                             <div x-show="studentStatuses[{{ $index }}] === 'absent'" x-cloak class="mt-1 flex items-center justify-center gap-1 text-[11px] text-gray-500 tabular-nums">
                                                 <span x-text="studentHours[{{ $index }}] + ' hrs'"></span>
                                                 @if ($canRecordStudentAttendance)
-                                                    <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, 0.5, @js($student->fullName))" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200" title="Add 0.5 hour">+</button>
-                                                    <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, -0.5, @js($student->fullName))" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-200" title="Subtract 0.5 hour">-</button>
+                                                    <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, 0.5, @js($student->fullName))" :disabled="studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-gray-200" title="Add 0.5 hour">+</button>
+                                                    <button type="button" @click.stop="stepHours({{ $index }}, {{ $enrollment->enrollment_id }}, -0.5, @js($student->fullName))" :disabled="studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped" class="flex h-4 w-4 items-center justify-center rounded bg-gray-100 font-bold leading-none text-gray-700 hover:bg-gray-200 disabled:cursor-not-allowed dark:bg-gray-700 dark:text-gray-200" title="Subtract 0.5 hour">-</button>
                                                 @endif
                                             </div>
                                         </td>
@@ -618,7 +657,7 @@
                                                 'py-4 px-4 text-center border-b border-gray-200 dark:border-gray-700 bb-meeting-cell transition-colors',
                                                 'cursor-pointer hover:bg-gray-100/70 dark:hover:bg-gray-700/60' => $canRecordStudentAttendance,
                                             ])
-                                            :class="{ 'bb-meeting-cell-active-excused': studentStatuses[{{ $index }}] === 'excused' }"
+                                            :class="{ 'bb-meeting-cell-active-excused': studentStatuses[{{ $index }}] === 'excused', 'pointer-events-none opacity-50': studentScores[{{ $enrollment->enrollment_id }}]?.is_dropped }"
                                             @if ($canRecordStudentAttendance)
                                                 @click="markStudent({{ $index }}, {{ $enrollment->enrollment_id }}, 'excused', @js($student->fullName))"
                                             @endif
@@ -632,143 +671,16 @@
                                         </td>
 
                                         <td class="sticky right-0 z-20 bg-slate-100 dark:bg-slate-900 py-4 px-2 text-center border-l border-b border-gray-300 dark:border-gray-600">
-                                            <details data-student-details class="group relative inline-block text-left"
-                                                     @toggle="handleStudentDetailsToggle($el)"
-                                                     @scroll.window.capture="if ($el.open) positionStudentDetails($el)"
-                                                     @resize.window="if ($el.open) positionStudentDetails($el)">
-                                                <summary aria-label="View student details for {{ $student->fullName }}" class="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-gray-300 bg-white px-2 py-1 text-[11px] font-semibold text-blue-700 shadow-sm hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
-                                                    View
-                                                    <svg class="h-3 w-3 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                        <path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
-                                                    </svg>
-                                                </summary>
-                                                <div popover="manual" data-student-details-panel class="fixed z-[100] h-[40rem] max-h-[calc(100vh-2rem)] w-[32rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border-2 border-gray-300 bg-white p-5 text-left text-xs shadow-2xl ring-1 ring-black/10 dark:border-gray-600 dark:bg-gray-900 dark:ring-white/10">
-                                                    <div class="sticky top-0 z-10 -mx-5 -mt-5 mb-4 flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
-                                                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $student->fullName }}</p>
-                                                        <button type="button" @click="closeStudentDetails($el.closest('details'))" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700" aria-label="Close student details">
-                                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg>
-                                                        </button>
-                                                    </div>
-                                                    <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                                                        <dt class="text-gray-500 dark:text-gray-400">Student ID</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->student_number }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Program / year</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->program ?: 'Not set' }} / {{ $student->year_level ?? 'Not set' }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Department</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $student->department ?: 'Not set' }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Enrollment</dt>
-                                                        <dd class="font-medium capitalize text-gray-900 dark:text-gray-100">{{ $row['status'] }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">OSA status</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['osa_status'] }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Drops</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['drop_count'] }} total, {{ $row['unexcused_drop_count'] }} unexcused</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Absence-equivalent</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollment->enrollment_id }}].absence_percentage).toFixed(2)">{{ number_format($row['absence_percentage'], 2) }}</span>% / {{ number_format($row['maximum_absence_percentage'], 2) }}% semester</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Present / late / absent / excused</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['presences'] }} / {{ $row['lates'] }} / {{ $row['absences'] }} / {{ $row['excused'] }}</dd>
-                                                        <dt class="text-gray-500 dark:text-gray-400">Absence hours</dt>
-                                                        <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollment->enrollment_id }}].absent_hours).toFixed(2)">{{ number_format($row['absent_hours'], 2) }}</span> / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} weekly hours</dd>
-                                                    </dl>
-                                                    @if ($row['drop_count'] > 0)
-                                                        <div class="mt-2 flex items-center gap-2" role="img" aria-label="Dropped {{ $row['drop_count'] }} {{ $row['drop_count'] === 1 ? 'time' : 'times' }}, {{ $row['unexcused_drop_count'] }} unexcused">
-                                                            <span @class([
-                                                                'inline-flex h-4 w-10 items-center justify-center rounded',
-                                                                'bg-gray-200 dark:bg-gray-600' => $row['unexcused_drop_count'] === 0,
-                                                                'bg-orange-500 dark:bg-orange-400' => $row['unexcused_drop_count'] === 1,
-                                                                'bg-red-600 dark:bg-red-500 text-white' => $row['unexcused_drop_count'] >= 2,
-                                                            ])>
-                                                                @if ($row['unexcused_drop_count'] >= 3)
-                                                                    <span class="font-bold leading-none" aria-hidden="true">&times;</span>
-                                                                @endif
-                                                            </span>
-                                                            <span class="text-gray-500 dark:text-gray-400">Dropped {{ $row['drop_count'] }} {{ $row['drop_count'] === 1 ? 'time' : 'times' }}</span>
-                                                        </div>
-                                                    @endif
-                                                    @if (! $isDropped)
-                                                        <div class="mt-3">
-                                                            <div class="progress h-1.5" role="progressbar"
-                                                                 aria-label="Drop threshold progress"
-                                                                 aria-valuemin="0" aria-valuemax="100"
-                                                                 x-bind:aria-valuenow="Math.round(weeklyProgressPercentage({{ $enrollment->enrollment_id }}))">
-                                                                <div class="progress-bar"
-                                                                     x-bind:class="weeklyProgressClass({{ $enrollment->enrollment_id }})"
-                                                                     x-bind:style="`width: ${weeklyProgressPercentage({{ $enrollment->enrollment_id }})}%`"></div>
-                                                            </div>
-                                                        </div>
-                                                        <div x-show="studentScores[{{ $enrollment->enrollment_id }}].is_drop_eligible" x-cloak class="mt-2">
-                                                            <p x-show="!studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
-                                                                Drop threshold reached (3 lates = 1 absence).
-                                                            </p>
-                                                            <p x-show="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="font-medium text-rose-600 dark:text-rose-400">
-                                                                20% semester absence reached. OSA may still review readmission.
-                                                            </p>
-                                                            <form method="POST" action="{{ route('faculty.enrollments.drop', $enrollment) }}"
-                                                                  x-bind:data-confirm="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop and refer the student to OSA? OSA may still review readmission.' : 'Drop this student to OSA for readmission review?'">
-                                                                @csrf
-                                                                <button type="submit" x-show="!studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="btn btn-secondary btn-sm mt-2">
-                                                                    Drop student to OSA
-                                                                </button>
-                                                                <button type="submit" x-show="studentScores[{{ $enrollment->enrollment_id }}].is_permanent_drop_eligible" class="btn btn-danger btn-sm mt-2">
-                                                                    Permanent drop to OSA
-                                                                </button>
-                                                            </form>
-                                                        </div>
-                                                    @endif
-                                                    <details class="mt-3">
-                                                        <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">Drop student for a reason</summary>
-                                                        <form method="POST" action="{{ route('faculty.enrollments.drop', $enrollment) }}" class="mt-2 space-y-2" data-confirm="Drop this student for the stated reason?">
-                                                            @csrf
-                                                            <input type="hidden" name="referral_type" value="circumstance">
-                                                            <label class="block font-medium text-gray-700 dark:text-gray-300">
-                                                                Reason for dropping (required)
-                                                                <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped."></textarea>
-                                                            </label>
-                                                            @error('instructor_reason')
-                                                                <p class="text-xs text-rose-600">{{ $message }}</p>
-                                                            @enderror
-                                                            <button type="submit" class="btn btn-secondary btn-sm">Drop student</button>
-                                                        </form>
-                                                    </details>
-                                                    <div class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
-                                                        <p class="font-semibold text-gray-800 dark:text-gray-100">Drop history</p>
-                                                        @forelse ($row['drop_history'] as $drop)
-                                                            <section class="mt-2 rounded-md bg-gray-50 p-2 dark:bg-gray-900/60">
-                                                                <div class="flex items-center justify-between gap-2">
-                                                                    <span class="font-semibold text-gray-800 dark:text-gray-100">Drop {{ $drop['sequence'] }}</span>
-                                                                    <span class="badge {{ $drop['status_class'] }} text-[10px]">{{ $drop['status'] }}</span>
-                                                                </div>
-                                                                @if ($drop['status'] === 'Awaiting student request')
-                                                                    <p class="mt-1 text-[10px] text-amber-700 dark:text-amber-300">The student must submit a readmission request before OSA review.</p>
-                                                                @endif
-                                                                <dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                                                                    <dt class="text-gray-500 dark:text-gray-400">Date</dt>
-                                                                    <dd class="text-gray-700 dark:text-gray-300">{{ $drop['date'] ?? 'Not recorded' }}</dd>
-                                                                    <dt class="text-gray-500 dark:text-gray-400">Absence hours</dt>
-                                                                    <dd class="text-gray-700 dark:text-gray-300">{{ number_format($drop['absence_hours'], 2) }} hours</dd>
-                                                                    <dt class="text-gray-500 dark:text-gray-400">Drop type</dt>
-                                                                    <dd class="capitalize text-gray-700 dark:text-gray-300">{{ str_replace('_', ' ', $drop['type'] ?? 'Not recorded') }}</dd>
-                                                                    <dt class="text-gray-500 dark:text-gray-400">Readmission application</dt>
-                                                                    <dd class="font-medium text-gray-700 dark:text-gray-300">{{ $drop['application_status'] }}</dd>
-                                                                    @if ($drop['attempt'])
-                                                                        <dt class="text-gray-500 dark:text-gray-400">Attempt</dt>
-                                                                        <dd class="text-gray-700 dark:text-gray-300">{{ $drop['attempt'] }}</dd>
-                                                                        <dt class="text-gray-500 dark:text-gray-400">Applied</dt>
-                                                                        <dd class="text-gray-700 dark:text-gray-300">{{ $drop['applied_at'] }}</dd>
-                                                                        <dt class="text-gray-500 dark:text-gray-400">Reason</dt>
-                                                                        <dd class="text-gray-700 dark:text-gray-300">{{ $drop['reason'] }}</dd>
-                                                                        @if ($drop['reason_details'])
-                                                                            <dt class="text-gray-500 dark:text-gray-400">Student details</dt>
-                                                                            <dd class="whitespace-pre-line text-gray-700 dark:text-gray-300">{{ $drop['reason_details'] }}</dd>
-                                                                        @endif
-                                                                    @endif
-                                                                </dl>
-                                                            </section>
-                                                        @empty
-                                                            <p class="mt-1 text-gray-600 dark:text-gray-300">No drop history recorded.</p>
-                                                        @endforelse
-                                                    </div>
-                                                </div>
-                                            </details>
+                                            <button type="button"
+                                                    data-meeting-student-open
+                                                    data-enrollment-id="{{ $enrollment->enrollment_id }}"
+                                                    data-student-index="{{ $index }}"
+                                                    data-history-url="{{ route('faculty.enrollments.history', $enrollment) }}"
+                                                    @click="openStudentPanel($el)"
+                                                    aria-label="Open attendance details for {{ $student->fullName }}"
+                                                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-blue-700 shadow-sm hover:bg-blue-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-gray-600 dark:bg-gray-800 dark:text-blue-300 dark:hover:bg-gray-700">
+                                                Open
+                                            </button>
                                         </td>
                                     </tr>
                                 @empty
@@ -1447,6 +1359,226 @@
             </div>
         </div>
 
+        <style>
+            .faculty-meeting-roster tr[data-student-selected="true"] > td {
+                background-color: rgb(219 234 254) !important;
+            }
+
+            .dark .faculty-meeting-roster tr[data-student-selected="true"] > td {
+                background-color: rgb(30 58 138 / 0.35) !important;
+            }
+        </style>
+
+        <template x-teleport="body">
+            <div class="fixed inset-0 z-[60]"
+                 :class="studentPanelOpen ? 'pointer-events-auto' : 'pointer-events-none'"
+                 @keydown.escape.window="handleStudentPanelEscape()">
+                <button x-show="studentPanelOpen" x-transition.opacity type="button" class="absolute inset-0 h-full w-full cursor-default bg-gray-950/55"
+                        aria-label="Close student panel" @click="closeStudentPanel()"></button>
+
+                <aside id="faculty-student-panel"
+                       x-show="studentPanelOpen"
+                       x-transition:enter="transform transition ease-out duration-300"
+                       x-transition:enter-start="translate-x-full"
+                       x-transition:enter-end="translate-x-0"
+                       x-transition:leave="transform transition ease-in duration-200"
+                       x-transition:leave-start="translate-x-0"
+                       x-transition:leave-end="translate-x-full"
+                       @click.stop
+                       @keydown.tab="trapStudentPanelFocus($event)"
+                       class="absolute right-0 top-0 flex h-[100dvh] w-full max-w-[460px] flex-col border-l border-gray-200 bg-white text-gray-900 shadow-2xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                       role="dialog" aria-modal="true" aria-labelledby="faculty-student-panel-title" :aria-busy="studentPanelLoading.toString()" tabindex="-1">
+                    <header class="shrink-0 border-b border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
+                        <div class="flex items-start gap-3">
+                            <div class="flex shrink-0 items-center gap-1">
+                                <button type="button" @click="moveStudentPanel(-1)"
+                                        :disabled="!hasStudentPanelNeighbor(-1)"
+                                        aria-label="Previous student"
+                                        class="inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-gray-800">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6" /></svg>
+                                </button>
+                                <button type="button" @click="moveStudentPanel(1)"
+                                        :disabled="!hasStudentPanelNeighbor(1)"
+                                        aria-label="Next student"
+                                        class="inline-flex h-11 w-11 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-300 dark:hover:bg-gray-800">
+                                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" /></svg>
+                                </button>
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <h2 id="faculty-student-panel-title" class="truncate text-base font-semibold">
+                                    <span x-show="studentPanelLoading">Loading student…</span>
+                                    <span x-show="!studentPanelLoading" x-text="panelStudent()?.student_name || 'Student details'"></span>
+                                </h2>
+                                <div x-show="studentPanelLoading" aria-hidden="true" class="mt-2 space-y-2 animate-pulse">
+                                    <div class="h-3 w-28 rounded bg-gray-200 dark:bg-gray-700"></div>
+                                    <div class="h-3 w-36 rounded bg-gray-100 dark:bg-gray-800"></div>
+                                </div>
+                                <p x-show="!studentPanelLoading" class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                                    <span x-text="panelStudent()?.student_number || ''"></span>
+                                    <span aria-hidden="true"> · </span>
+                                    <span x-text="panelStudent()?.program || 'Program not provided'"></span>
+                                    <span aria-hidden="true"> / </span>
+                                    <span x-text="panelStudent()?.year_level ? `Year ${panelStudent().year_level}` : 'Year not provided'"></span>
+                                </p>
+                                <span x-show="isPanelNearLimit()" x-cloak class="mt-2 inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">Near limit</span>
+                            </div>
+
+                            <button id="faculty-student-panel-close" type="button" @click="closeStudentPanel()"
+                                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    aria-label="Close panel">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18" /></svg>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                        <div x-show="studentPanelLoading" x-cloak aria-label="Loading student details" role="status" class="animate-pulse space-y-5">
+                            <div class="h-4 w-32 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-24 rounded-lg bg-gray-100 dark:bg-gray-800"></div>
+                            <div class="h-4 w-40 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-20 rounded-lg bg-gray-100 dark:bg-gray-800"></div>
+                            <div class="space-y-2">
+                                <div class="h-4 w-28 rounded bg-gray-200 dark:bg-gray-700"></div>
+                                <div class="h-4 w-full rounded bg-gray-100 dark:bg-gray-800"></div>
+                                <div class="h-4 w-4/5 rounded bg-gray-100 dark:bg-gray-800"></div>
+                            </div>
+                        </div>
+
+                        <div x-show="studentPanelError" x-cloak class="rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200" role="alert">
+                            <p x-text="studentPanelError"></p>
+                            <button type="button" @click="loadStudentPanel()" class="mt-3 min-h-11 rounded-md border border-rose-400 px-4 font-semibold hover:bg-rose-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 dark:hover:bg-rose-900/50">Retry</button>
+                        </div>
+
+                        <div x-show="!studentPanelLoading && !studentPanelError" x-cloak class="space-y-6">
+                            <section aria-labelledby="panel-meeting-title" class="space-y-3">
+                                <div class="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h3 id="panel-meeting-title" class="text-sm font-semibold">This meeting</h3>
+                                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                                            {{ \Carbon\Carbon::parse($selectedDate)->format('M j, Y') }}
+                                            @if ($selectedSchedule)
+                                                · {{ \Carbon\Carbon::parse($selectedSchedule->start_time)->format('g:i A') }}–{{ \Carbon\Carbon::parse($selectedSchedule->end_time)->format('g:i A') }}
+                                            @endif
+                                            · <span x-text="selectedMeetingSessionHours"></span> hr scheduled
+                                        </p>
+                                    </div>
+                                    <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold capitalize text-gray-800 dark:bg-gray-800 dark:text-gray-100" x-text="panelStatusLabel()"></span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" @click="setPanelStatus('present')" :disabled="!panelCanRecordAttendance()" :aria-pressed="panelStatus() === 'present'" :class="{ 'bg-emerald-100 ring-1 ring-emerald-500 dark:bg-emerald-950/60': panelStatus() === 'present' }" class="min-h-11 rounded-md border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/50">Present</button>
+                                    <button type="button" @click="setPanelStatus('late')" :disabled="!panelCanRecordAttendance()" :aria-pressed="panelStatus() === 'late'" :class="{ 'bg-amber-100 ring-1 ring-amber-500 dark:bg-amber-950/60': panelStatus() === 'late' }" class="min-h-11 rounded-md border border-amber-300 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950/50">Late</button>
+                                    <button type="button" @click="setPanelStatus('absent')" :disabled="!panelCanRecordAttendance()" :aria-pressed="panelStatus() === 'absent'" :class="{ 'bg-rose-100 ring-1 ring-rose-500 dark:bg-rose-950/60': panelStatus() === 'absent' }" class="min-h-11 rounded-md border border-rose-300 px-3 py-2 text-sm font-semibold text-rose-900 hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-800 dark:text-rose-200 dark:hover:bg-rose-950/50">Absent</button>
+                                    <button type="button" @click="setPanelStatus('excused')" :disabled="!panelCanRecordAttendance()" :aria-pressed="panelStatus() === 'excused'" :class="{ 'bg-gray-100 ring-1 ring-gray-500 dark:bg-gray-800': panelStatus() === 'excused' }" class="min-h-11 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-100 dark:hover:bg-gray-800">Excused</button>
+                                </div>
+                                <p x-show="panelStudent()?.is_dropped" x-cloak class="text-xs text-amber-800 dark:text-amber-300">Attendance is locked for this dropped enrollment.</p>
+                                <p x-show="panelStudent() && !panelStudent().is_dropped && !meetingAttendanceEnabled" x-cloak class="text-xs text-amber-800 dark:text-amber-300">No active scheduled meeting is available for attendance entry.</p>
+
+                                <div x-show="panelStatus() === 'absent'" x-cloak class="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                    <label for="panel-absent-hours" class="block text-sm font-medium">Hours absent</label>
+                                    <div class="mt-2 flex items-center gap-2">
+                                        <button type="button" @click="stepPanelHours(-0.5)" :disabled="Number(studentHours[selectedStudentIndex]) <= 0.5" aria-label="Subtract half an hour" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-300 text-lg font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">−</button>
+                                        <input id="panel-absent-hours" type="number" step="0.5" min="0.5" :max="selectedMeetingSessionHours" x-model.number="studentHours[selectedStudentIndex]" @change="savePanelHours()" :disabled="!panelCanRecordAttendance()" class="field h-11 w-24 text-center font-semibold tabular-nums">
+                                        <button type="button" @click="stepPanelHours(0.5)" :disabled="Number(studentHours[selectedStudentIndex]) >= selectedMeetingSessionHours" aria-label="Add half an hour" class="inline-flex h-11 w-11 items-center justify-center rounded-md border border-gray-300 text-lg font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">+</button>
+                                        <span class="text-xs text-gray-600 dark:text-gray-300">of <span x-text="selectedMeetingSessionHours"></span> hr scheduled</span>
+                                    </div>
+                                </div>
+                                <p x-show="panelAttendanceError" x-cloak class="text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="panelAttendanceError"></p>
+                            </section>
+
+                            <section aria-labelledby="panel-standing-title" class="space-y-3">
+                                <div class="flex items-center justify-between gap-3">
+                                    <h3 id="panel-standing-title" class="text-sm font-semibold">Semester standing</h3>
+                                    <span class="text-xs tabular-nums text-gray-600 dark:text-gray-300"><span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% / <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>%</span>
+                                </div>
+                                <div class="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-label="Semester absence standing" aria-valuemin="0" :aria-valuemax="panelScore()?.maximum_absence_percentage || 0" :aria-valuenow="panelScore()?.absence_percentage || 0">
+                                    <div class="h-full rounded-full bg-blue-600 transition-[width] dark:bg-blue-400" :style="`width: ${semesterProgressPercentage()}%`"></div>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                                    <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Present</span><strong x-text="panelScore()?.presences || 0"></strong></div>
+                                    <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Late</span><strong x-text="panelScore()?.lates || 0"></strong></div>
+                                    <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Absent</span><strong x-text="panelScore()?.absences || 0"></strong></div>
+                                    <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Excused</span><strong x-text="panelScore()?.excused || 0"></strong></div>
+                                </div>
+                                <p class="text-xs text-gray-600 dark:text-gray-300">Absence hours: <span class="font-semibold tabular-nums" x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span class="tabular-nums" x-text="Number(panelScore()?.maximum_absence_hours || 0).toFixed(2)"></span> semester hours. Three late marks count as one missed session under the existing rule.</p>
+                            </section>
+
+                            <section aria-labelledby="panel-details-title" class="space-y-3">
+                                <h3 id="panel-details-title" class="text-sm font-semibold">Student details</h3>
+                                <dl class="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-3 gap-y-2 text-sm">
+                                    <dt class="text-gray-600 dark:text-gray-300">Department</dt><dd class="font-medium" x-text="panelStudent()?.department || 'Not provided'"></dd>
+                                    <dt class="text-gray-600 dark:text-gray-300">Enrollment</dt><dd class="font-medium capitalize" x-text="panelStudent()?.enrollment_status || 'Not provided'"></dd>
+                                    <dt class="text-gray-600 dark:text-gray-300">OSA status</dt><dd class="font-medium" x-text="panelStudent()?.osa_status || 'Not provided'"></dd>
+                                    <dt class="text-gray-600 dark:text-gray-300">Drop history</dt><dd class="font-medium" x-text="panelStudent()?.drop_history_line || 'No drops on record'"></dd>
+                                </dl>
+                            </section>
+
+                            <section x-show="dropFormOpen" x-cloak aria-labelledby="panel-drop-form-title" class="space-y-4 rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                                <div>
+                                    <h3 id="panel-drop-form-title" class="text-sm font-semibold">Review an attendance drop</h3>
+                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Current absence standing: <span x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours; <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of the <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% semester level.</p>
+                                </div>
+                                <label class="block text-sm font-medium">Reason
+                                    <input type="text" value="Excessive absences" readonly aria-readonly="true" class="field mt-1 bg-gray-50 dark:bg-gray-800">
+                                </label>
+                                <label for="panel-drop-remarks" class="block text-sm font-medium">Remarks for OSA <span class="text-rose-600">*</span>
+                                    <textarea id="panel-drop-remarks" x-model="dropRemarks" @input="dropRemarksTouched = true; dropError = ''" rows="4" minlength="2" maxlength="500" required class="field mt-1" placeholder="Add the attendance context for OSA" :aria-invalid="(dropRemarksTouched && !dropRemarksValid()).toString()"></textarea>
+                                </label>
+                                <div class="flex items-start justify-between gap-3 text-xs">
+                                    <p class="text-gray-600 dark:text-gray-300">Use 2–500 characters after trimming.</p>
+                                    <span class="shrink-0 tabular-nums" :class="dropRemarks.trim().length > 500 ? 'text-rose-700 dark:text-rose-300' : 'text-gray-600 dark:text-gray-300'" x-text="`${dropRemarks.trim().length}/500`"></span>
+                                </div>
+                                <p x-show="dropRemarksTouched && dropRemarks.trim().length < 2" x-cloak class="text-xs text-rose-700 dark:text-rose-300" role="status">Enter at least 2 non-whitespace characters.</p>
+                                <p x-show="dropError" x-cloak class="text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" @click="cancelDropForm()" :disabled="dropSubmitting" class="min-h-11 rounded-md border border-gray-300 px-4 text-sm font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">Cancel</button>
+                                    <button id="review-student-drop" type="button" @click="openDropConfirmation()" :disabled="!dropRemarksValid() || !panelStudent()?.is_drop_eligible || !panelStudent()?.can_record_attendance || dropSubmitting" class="min-h-11 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Review drop</button>
+                                </div>
+                            </section>
+
+                            <p x-show="dropError && !dropFormOpen" x-cloak class="text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
+                        </div>
+                    </div>
+
+                    <footer class="shrink-0 border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
+                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">An attendance drop is available after the existing weekly absence-hours threshold is reached.</p>
+                        <p x-show="panelStudent()?.is_dropped" x-cloak class="mb-2 text-xs text-gray-600 dark:text-gray-300">This enrollment is already dropped. Its OSA and readmission status is shown above.</p>
+                        <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || !panelStudent()?.is_drop_eligible || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
+                    </footer>
+                </aside>
+            </div>
+        </template>
+
+        <template x-teleport="body">
+            <div x-show="dropConfirmOpen" x-cloak
+                 class="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto p-4"
+                 @click.self="cancelDropConfirmation()"
+                 @keydown.escape.stop.prevent="cancelDropConfirmation()"
+                 @keydown.tab.window="trapDropConfirmationFocus($event)">
+                <button type="button" class="modal-scrim absolute inset-0 cursor-default" aria-label="Cancel drop confirmation" @click="cancelDropConfirmation()"></button>
+                <section id="drop-confirm-dialog" class="modal-panel relative z-10 w-full max-w-lg p-5 shadow-2xl" role="alertdialog" aria-modal="true" aria-labelledby="drop-confirm-title" aria-describedby="drop-confirm-description" tabindex="-1">
+                    <h2 id="drop-confirm-title" class="text-lg font-semibold">Confirm student drop</h2>
+                    <div id="drop-confirm-description" class="mt-4 space-y-3 text-sm">
+                        <p><span class="font-semibold" x-text="panelStudent()?.student_name || ''"></span> · <span x-text="panelStudent()?.student_number || ''"></span></p>
+                        <p>Reason: <span class="font-semibold">Excessive absences</span></p>
+                        <p>Absence standing: <span x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours; <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% semester limit.</p>
+                        <p class="whitespace-pre-line">Remarks for OSA: <span x-text="dropRemarks.trim()"></span></p>
+                        <p x-show="!panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student is below the semester permanent-drop level. The existing weekly-hours rule still allows this attendance referral.</p>
+                        <p>The student will be marked Dropped in <span class="font-semibold" x-text="courseSubjectCode || 'this subject'"></span>. The existing student readmission workflow determines when OSA reviews the case.</p>
+                    </div>
+                    <p x-show="dropError" x-cloak class="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
+                    <div class="mt-6 flex justify-end gap-2">
+                        <button data-drop-confirm-cancel type="button" @click="cancelDropConfirmation()" :disabled="dropSubmitting" class="min-h-11 rounded-md border border-gray-300 px-4 text-sm font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">Cancel</button>
+                        <button type="button" @click="submitStudentDrop()" :disabled="dropSubmitting" class="min-h-11 rounded-md bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
+                            <span x-show="!dropSubmitting">Drop student</span>
+                            <span x-show="dropSubmitting">Submitting…</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </template>
+
     </div>
 
     <script>
@@ -1459,6 +1591,23 @@
                 studentSortBy: 'student_number',
                 studentSortDirection: 1,
                 meetingMenu: { open: false, x: 0, y: 0, key: '' },
+                studentPanelData: config.studentPanelData || {},
+                courseSubjectCode: config.courseSubjectCode || '',
+                meetingAttendanceEnabled: config.meetingAttendanceEnabled,
+                studentPanelOpen: false,
+                studentPanelLoading: false,
+                studentPanelError: '',
+                studentPanelRequestId: 0,
+                studentPanelHistoryUrl: '',
+                selectedStudentId: null,
+                selectedStudentIndex: null,
+                panelAttendanceError: '',
+                dropFormOpen: false,
+                dropConfirmOpen: false,
+                dropRemarks: '',
+                dropRemarksTouched: false,
+                dropError: '',
+                dropSubmitting: false,
 
                 // Toast notification
                 toast: {
@@ -1511,7 +1660,391 @@
                     return config.meetingHoursByKey[this.selectedMeetingKey] || config.defaultSessionHours || 1.5;
                 },
 
+                panelStudent() {
+                    return this.selectedStudentId === null
+                        ? null
+                        : this.studentPanelData[this.selectedStudentId] || null;
+                },
+
+                panelScore() {
+                    return this.selectedStudentId === null
+                        ? null
+                        : this.studentScores[this.selectedStudentId] || this.panelStudent();
+                },
+
+                panelStatus() {
+                    return this.selectedStudentIndex === null
+                        ? null
+                        : this.studentStatuses[this.selectedStudentIndex] || null;
+                },
+
+                panelStatusLabel() {
+                    const status = this.panelStatus();
+
+                    return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unmarked';
+                },
+
+                panelCanRecordAttendance() {
+                    return Boolean(this.meetingAttendanceEnabled
+                        && this.panelStudent()?.can_record_attendance
+                        && this.selectedMeetingScheduleId);
+                },
+
+                trapStudentPanelFocus(event) {
+                    if (!this.studentPanelOpen || this.dropConfirmOpen || event.key !== 'Tab') {
+                        return;
+                    }
+
+                    const panel = document.getElementById('faculty-student-panel');
+                    const focusable = panel
+                        ? Array.from(panel.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
+                            .filter(element => element.getClientRects().length > 0)
+                        : [];
+
+                    if (focusable.length === 0) {
+                        event.preventDefault();
+
+                        return;
+                    }
+
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+
+                    if (event.shiftKey && document.activeElement === first) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && document.activeElement === last) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                },
+
+                isPanelNearLimit() {
+                    return this.selectedStudentId !== null
+                        && this.studentStatusOutline(this.selectedStudentId).includes('border-amber');
+                },
+
+                semesterProgressPercentage() {
+                    const score = this.panelScore() || {};
+                    const maximum = Number(score.maximum_absence_percentage) || 0;
+
+                    return maximum > 0
+                        ? Math.min(100, Math.max(0, (Number(score.absence_percentage || 0) / maximum) * 100))
+                        : 0;
+                },
+
+                visibleMeetingStudentButtons() {
+                    return Array.from(document.querySelectorAll('[data-meeting-student-open]'))
+                        .filter(button => {
+                            const row = button.closest('tr');
+                            const index = Number(button.dataset.studentIndex);
+                            const search = this.meetingSearch.trim().toLocaleLowerCase();
+                            const matchesSearch = !search
+                                || `${row?.dataset.studentName || ''} ${row?.dataset.studentNumber || ''}`.toLocaleLowerCase().includes(search);
+                            const status = this.studentStatuses[index] || 'unmarked';
+                            const matchesStatus = this.meetingStatus === 'all' || this.meetingStatus === status;
+
+                            return row && ((this.studentPanelOpen && this.selectedStudentIndex === index)
+                                || (matchesSearch && matchesStatus));
+                        });
+                },
+
+                hasStudentPanelNeighbor(direction) {
+                    const buttons = this.visibleMeetingStudentButtons();
+                    const currentIndex = buttons.findIndex(button => Number(button.dataset.enrollmentId) === this.selectedStudentId);
+
+                    return currentIndex >= 0 && Boolean(buttons[currentIndex + direction]);
+                },
+
+                openStudentPanel(button, focusCloseButton = true) {
+                    if (!button) {
+                        return;
+                    }
+
+                    this.selectedStudentId = Number(button.dataset.enrollmentId);
+                    this.selectedStudentIndex = Number(button.dataset.studentIndex);
+                    this.studentPanelHistoryUrl = button.dataset.historyUrl;
+                    this.studentPanelOpen = true;
+                    this.dropFormOpen = false;
+                    this.dropConfirmOpen = false;
+                    this.dropRemarks = '';
+                    this.dropRemarksTouched = false;
+                    this.dropError = '';
+                    this.panelAttendanceError = '';
+                    if (focusCloseButton) {
+                        this.$nextTick(() => document.getElementById('faculty-student-panel-close')?.focus());
+                    }
+                    this.loadStudentPanel();
+                },
+
+                moveStudentPanel(direction) {
+                    const buttons = this.visibleMeetingStudentButtons();
+                    const currentIndex = buttons.findIndex(button => Number(button.dataset.enrollmentId) === this.selectedStudentId);
+                    const nextButton = buttons[currentIndex + direction];
+
+                    if (nextButton) {
+                        this.openStudentPanel(nextButton, false);
+                    }
+                },
+
+                async loadStudentPanel() {
+                    if (!this.studentPanelHistoryUrl) {
+                        this.studentPanelError = 'Student details are unavailable. Try opening the student again.';
+
+                        return;
+                    }
+
+                    const requestId = ++this.studentPanelRequestId;
+                    const enrollmentId = this.selectedStudentId;
+                    this.studentPanelLoading = true;
+                    this.studentPanelError = '';
+
+                    try {
+                        const response = await fetch(this.studentPanelHistoryUrl, {
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        const data = await response.json();
+
+                        if (!response.ok) {
+                            throw new Error(data.message || 'Unable to load this student. Please retry.');
+                        }
+
+                        if (requestId !== this.studentPanelRequestId || enrollmentId !== this.selectedStudentId) {
+                            return;
+                        }
+
+                        const records = Array.isArray(data.records) ? data.records : [];
+                        const selectedDate = this.selectedMeetingDate;
+                        const selectedScheduleId = this.selectedMeetingScheduleId;
+                        let meetingRecord = records.find(record => String(record.session_date).slice(0, 10) === selectedDate
+                            && (selectedScheduleId ? Number(record.schedule_id) === selectedScheduleId : record.schedule_id === null));
+
+                        if (!meetingRecord && selectedScheduleId) {
+                            meetingRecord = records.find(record => String(record.session_date).slice(0, 10) === selectedDate
+                                && record.schedule_id === null);
+                        }
+
+                        this.studentStatuses[this.selectedStudentIndex] = meetingRecord?.status || null;
+                        this.studentHours[this.selectedStudentIndex] = meetingRecord?.status === 'absent'
+                            ? Number(meetingRecord.hours_absent) || this.selectedMeetingSessionHours
+                            : this.selectedMeetingSessionHours;
+                        this.studentRemarks[this.selectedStudentIndex] = meetingRecord?.remarks || '';
+                    } catch (error) {
+                        if (requestId === this.studentPanelRequestId) {
+                            this.studentPanelError = error.message || 'Unable to load this student. Please retry.';
+                        }
+                    } finally {
+                        if (requestId === this.studentPanelRequestId) {
+                            this.studentPanelLoading = false;
+                        }
+                    }
+                },
+
+                closeStudentPanel() {
+                    this.studentPanelOpen = false;
+                    this.studentPanelRequestId++;
+                    this.dropConfirmOpen = false;
+                    this.dropFormOpen = false;
+                    this.dropRemarks = '';
+                    this.dropRemarksTouched = false;
+                    this.dropError = '';
+                    this.$nextTick(() => {
+                        const trigger = Array.from(document.querySelectorAll('[data-meeting-student-open]'))
+                            .find(button => Number(button.dataset.enrollmentId) === this.selectedStudentId);
+                        trigger?.focus();
+                    });
+                },
+
+                handleStudentPanelEscape() {
+                    if (!this.dropConfirmOpen && this.studentPanelOpen) {
+                        this.closeStudentPanel();
+                    }
+                },
+
+                setPanelStatus(status) {
+                    if (!this.panelCanRecordAttendance()) {
+                        return;
+                    }
+
+                    this.panelAttendanceError = '';
+                    if (status === 'absent') {
+                        this.studentHours[this.selectedStudentIndex] = this.panelStatus() === 'absent'
+                            ? Math.min(Number(this.studentHours[this.selectedStudentIndex]) || this.selectedMeetingSessionHours, this.selectedMeetingSessionHours)
+                            : this.selectedMeetingSessionHours;
+                    } else {
+                        this.studentHours[this.selectedStudentIndex] = null;
+                    }
+
+                    this.markStudent(
+                        this.selectedStudentIndex,
+                        this.selectedStudentId,
+                        status,
+                        this.panelStudent()?.student_name || 'Student'
+                    );
+                },
+
+                stepPanelHours(delta) {
+                    const current = Number(this.studentHours[this.selectedStudentIndex]) || this.selectedMeetingSessionHours;
+                    const next = Math.min(this.selectedMeetingSessionHours, Math.max(0.5, current + delta));
+
+                    if (next === current || !this.panelCanRecordAttendance()) {
+                        return;
+                    }
+
+                    this.studentHours[this.selectedStudentIndex] = Number(next.toFixed(2));
+                    this.panelAttendanceError = '';
+                    this.postRecord(this.selectedStudentId, 'absent', next, this.studentRemarks[this.selectedStudentIndex], this.panelStudent()?.student_name || 'Student');
+                },
+
+                savePanelHours() {
+                    const value = Number(this.studentHours[this.selectedStudentIndex]);
+                    const maximum = Number(this.selectedMeetingSessionHours);
+
+                    if (!Number.isFinite(value) || value < 0.5 || value > maximum || Math.abs(value * 2 - Math.round(value * 2)) > 0.00001) {
+                        this.panelAttendanceError = `Enter hours in 0.5 increments from 0.5 to ${maximum}.`;
+
+                        return;
+                    }
+
+                    this.panelAttendanceError = '';
+                    this.postRecord(this.selectedStudentId, 'absent', value, this.studentRemarks[this.selectedStudentIndex], this.panelStudent()?.student_name || 'Student');
+                },
+
+                dropRemarksValid() {
+                    const length = this.dropRemarks.trim().length;
+
+                    return length >= 2 && length <= 500;
+                },
+
+                openDropForm() {
+                    if (!this.panelStudent()?.can_record_attendance || !this.panelStudent()?.is_drop_eligible) {
+                        return;
+                    }
+
+                    this.dropFormOpen = true;
+                    this.dropRemarks = '';
+                    this.dropRemarksTouched = false;
+                    this.dropError = '';
+                    this.$nextTick(() => document.getElementById('panel-drop-remarks')?.focus());
+                },
+
+                cancelDropForm() {
+                    this.dropFormOpen = false;
+                    this.dropRemarks = '';
+                    this.dropRemarksTouched = false;
+                    this.dropError = '';
+                },
+
+                openDropConfirmation() {
+                    if (!this.dropRemarksValid() || !this.panelStudent()?.is_drop_eligible || !this.panelStudent()?.can_record_attendance) {
+                        return;
+                    }
+
+                    this.dropError = '';
+                    this.dropConfirmOpen = true;
+                    this.$nextTick(() => document.querySelector('#drop-confirm-dialog [data-drop-confirm-cancel]')?.focus());
+                },
+
+                cancelDropConfirmation() {
+                    if (this.dropSubmitting) {
+                        return;
+                    }
+
+                    this.dropConfirmOpen = false;
+                    this.$nextTick(() => document.getElementById('review-student-drop')?.focus());
+                },
+
+                trapDropConfirmationFocus(event) {
+                    if (!this.dropConfirmOpen || event.key !== 'Tab') {
+                        return;
+                    }
+
+                    const dialog = document.getElementById('drop-confirm-dialog');
+                    const focusable = dialog ? Array.from(dialog.querySelectorAll('button:not(:disabled)')) : [];
+
+                    if (focusable.length === 0) {
+                        event.preventDefault();
+
+                        return;
+                    }
+
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+
+                    if (event.shiftKey && document.activeElement === first) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && document.activeElement === last) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                },
+
+                async submitStudentDrop() {
+                    const student = this.panelStudent();
+
+                    if (!student || !this.dropRemarksValid() || this.dropSubmitting) {
+                        return;
+                    }
+
+                    this.dropSubmitting = true;
+                    this.dropError = '';
+
+                    try {
+                        const response = await fetch(student.drop_url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({
+                                meeting_panel: true,
+                                referral_type: 'attendance',
+                                remarks_for_osa: this.dropRemarks.trim()
+                            })
+                        });
+                        const data = await response.json();
+
+                        if (!response.ok || !data.success) {
+                            const validationMessage = Object.values(data.errors || {}).flat()[0];
+                            throw new Error(validationMessage || data.error || data.message || 'The student could not be dropped. Please try again.');
+                        }
+
+                        const drop = data.drop;
+                        const updatedStudent = this.studentPanelData[this.selectedStudentId];
+                        updatedStudent.is_dropped = true;
+                        updatedStudent.can_record_attendance = false;
+                        updatedStudent.is_drop_eligible = false;
+                        updatedStudent.is_permanent_drop_eligible = drop.type === 'permanent';
+                        updatedStudent.enrollment_status = 'dropped';
+                        updatedStudent.osa_status = drop.osa_status;
+                        updatedStudent.drop_count = drop.sequence;
+                        updatedStudent.drop_history_line = `${drop.sequence} total, ${updatedStudent.unexcused_drop_count} unexcused · latest ${drop.date}, ${Number(drop.absence_hours).toFixed(2)} hours · ${drop.status}`;
+                        this.studentScores[this.selectedStudentId].is_dropped = true;
+                        this.studentScores[this.selectedStudentId].is_drop_eligible = false;
+                        this.studentScores[this.selectedStudentId].is_permanent_drop_eligible = drop.type === 'permanent';
+                        this.dropFormOpen = false;
+                        this.dropConfirmOpen = false;
+                        this.dropRemarks = '';
+                        this.showToast(data.message || `${student.student_name} was dropped and referred to OSA.`);
+                    } catch (error) {
+                        this.dropConfirmOpen = false;
+                        this.dropError = error.message || 'The student could not be dropped. Please try again.';
+                    } finally {
+                        this.dropSubmitting = false;
+                    }
+                },
+
                 meetingStudentMatches(index, name, studentNumber) {
+                    if (this.studentPanelOpen && this.selectedStudentIndex === index) {
+                        return true;
+                    }
+
                     const search = this.meetingSearch.trim().toLocaleLowerCase();
                     const matchesSearch = !search
                         || `${name} ${studentNumber}`.toLocaleLowerCase().includes(search);
@@ -1687,7 +2220,27 @@
                         maximum_absence_percentage: stats.maximum_absence_percentage,
                         is_drop_eligible: stats.is_drop_eligible,
                         is_permanent_drop_eligible: stats.is_permanent_drop_eligible,
+                        presences: stats.presences,
+                        lates: stats.lates,
+                        absences: stats.absences,
+                        excused: stats.excused,
                     };
+
+                    if (this.studentPanelData[enrollmentId]) {
+                        Object.assign(this.studentPanelData[enrollmentId], {
+                            absent_hours: stats.absent_hours,
+                            maximum_absence_hours: stats.maximum_absence_hours,
+                            weekly_drop_threshold_hours: stats.weekly_drop_threshold_hours,
+                            absence_percentage: stats.absence_percentage,
+                            maximum_absence_percentage: stats.maximum_absence_percentage,
+                            is_drop_eligible: stats.is_drop_eligible,
+                            is_permanent_drop_eligible: stats.is_permanent_drop_eligible,
+                            presences: stats.presences,
+                            lates: stats.lates,
+                            absences: stats.absences,
+                            excused: stats.excused,
+                        });
+                    }
 
                     const scoreEl = document.getElementById(`overall-pill-${enrollmentId}`);
                     if (scoreEl) {
@@ -1698,8 +2251,18 @@
 
                 // Step hours for Absent student
                 stepHours(index, enrollmentId, delta, studentName) {
-                    let current = parseFloat(this.studentHours[index]) || config.defaultSessionHours || 1.5;
-                    let next = Math.max(0.5, current + delta);
+                    if (this.studentScores[enrollmentId]?.is_dropped) {
+                        return;
+                    }
+
+                    const maximum = Number(this.selectedMeetingSessionHours) || config.defaultSessionHours || 1.5;
+                    let current = parseFloat(this.studentHours[index]) || maximum;
+                    let next = Math.min(maximum, Math.max(0.5, current + delta));
+
+                    if (maximum < 0.5 || next === current) {
+                        return;
+                    }
+
                     this.studentHours[index] = next;
 
                     // Automatically update server if already absent
@@ -1710,15 +2273,33 @@
 
                 // Click handler on icon cells
                 markStudent(index, enrollmentId, status, studentName) {
+                    if (this.studentScores[enrollmentId]?.is_dropped) {
+                        return;
+                    }
+
                     // Update state immediately
+                    if (status === 'absent') {
+                        const maximum = Number(this.selectedMeetingSessionHours) || config.defaultSessionHours || 1.5;
+                        const current = this.studentStatuses[index] === 'absent'
+                            ? Number(this.studentHours[index]) || maximum
+                            : maximum;
+                        this.studentHours[index] = Math.min(current, maximum);
+                    } else {
+                        this.studentHours[index] = null;
+                    }
+
                     this.studentStatuses[index] = status;
-                    const hoursAbsent = status === 'absent' ? (parseFloat(this.studentHours[index]) || config.defaultSessionHours || 1.5) : null;
+                    const hoursAbsent = status === 'absent' ? (parseFloat(this.studentHours[index]) || this.selectedMeetingSessionHours) : null;
                     const remarks = this.studentRemarks[index] || null;
 
                     this.postRecord(enrollmentId, status, hoursAbsent, remarks, studentName);
                 },
 
                 postRecord(enrollmentId, status, hoursAbsent, remarks, studentName) {
+                    if (this.studentScores[enrollmentId]?.is_dropped) {
+                        return;
+                    }
+
                     const tokenMeta = document.querySelector('meta[name="csrf-token"]');
                     const csrfToken = tokenMeta ? tokenMeta.getAttribute('content') : '';
 
@@ -1770,15 +2351,21 @@
                     const attendanceEntries = [];
                     @foreach ($enrollmentRows as $idx => $row)
                         @if ($row['can_record_attendance'])
-                            this.studentStatuses[{{ $idx }}] = targetStatus;
-                            attendanceEntries.push({
-                                enrollment_id: {{ $row['enrollment']->enrollment_id }},
-                                status: targetStatus,
-                                hours_absent: targetStatus === 'absent' ? this.selectedMeetingSessionHours : null,
-                                remarks: this.studentRemarks[{{ $idx }}] || null
-                            });
+                            if (!this.studentScores[{{ $row['enrollment']->enrollment_id }}]?.is_dropped) {
+                                this.studentStatuses[{{ $idx }}] = targetStatus;
+                                attendanceEntries.push({
+                                    enrollment_id: {{ $row['enrollment']->enrollment_id }},
+                                    status: targetStatus,
+                                    hours_absent: targetStatus === 'absent' ? this.selectedMeetingSessionHours : null,
+                                    remarks: this.studentRemarks[{{ $idx }}] || null
+                                });
+                            }
                         @endif
                     @endforeach
+
+                    if (attendanceEntries.length === 0) {
+                        return;
+                    }
 
                     fetch('{{ route("faculty.attendance.store") }}', {
                         method: 'POST',

@@ -979,6 +979,21 @@ class FacultyController extends Controller
 
             throw $exception;
         }
+
+        $scheduleDurationHours = $this->attendanceService->calculateSessionHours($course, $sessionDate, $scheduleId);
+        $requestedAbsentHours = $validated['hours_absent'] ?? null;
+
+        if ($validated['status'] === 'absent' && $requestedAbsentHours !== null) {
+            $requestedAbsentHours = (float) $requestedAbsentHours;
+            $usesHalfHourIncrement = abs(($requestedAbsentHours * 2) - round($requestedAbsentHours * 2)) < 0.00001;
+
+            if ($requestedAbsentHours < 0.5 || $requestedAbsentHours > $scheduleDurationHours || ! $usesHalfHourIncrement) {
+                throw ValidationException::withMessages([
+                    'hours_absent' => "Absent hours must use 0.5-hour increments between 0.5 and {$scheduleDurationHours} hours for the selected meeting.",
+                ]);
+            }
+        }
+
         $isOutOfSchedule = ! $this->attendanceService->isDateOnSchedule($course, $sessionDate);
 
         $existingRecord = $enrollment->attendanceRecords->first(function ($r) use ($sessionDate, $scheduleId): bool {
@@ -1054,7 +1069,7 @@ class FacultyController extends Controller
     /**
      * Drop a student from a course at the faculty member's discretion.
      */
-    public function dropStudent(Request $request, Enrollment $enrollment): RedirectResponse
+    public function dropStudent(Request $request, Enrollment $enrollment): RedirectResponse|JsonResponse
     {
         /** @var FacultyMember $faculty */
         $faculty = $request->user()->facultyMember;
@@ -1067,14 +1082,36 @@ class FacultyController extends Controller
         $enrollment->loadMissing('latestDroppingTransaction.latestProcessedReadmissionRequest');
 
         if (! $enrollment->canRecordAttendance()) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'This student is already marked as dropped.',
+                ], 409);
+            }
+
             return back()->with('info', 'This student is already marked as dropped.');
         }
 
-        $validated = $request->validate([
-            'referral_type' => ['nullable', 'in:attendance,circumstance'],
-            'instructor_reason' => ['required', 'string', 'max:1000'],
-        ]);
-        $referralType = $validated['referral_type'] ?? 'attendance';
+        if ($request->boolean('meeting_panel')) {
+            $remarksForOsa = $request->input('remarks_for_osa');
+            $request->merge([
+                'remarks_for_osa' => is_string($remarksForOsa) ? trim($remarksForOsa) : $remarksForOsa,
+            ]);
+            $validated = $request->validate([
+                'meeting_panel' => ['required', 'boolean'],
+                'referral_type' => ['required', 'in:attendance'],
+                'remarks_for_osa' => ['required', 'string', 'min:2', 'max:500', 'regex:/\S/'],
+            ]);
+            $referralType = $validated['referral_type'];
+            $instructorReason = $validated['remarks_for_osa'];
+        } else {
+            $validated = $request->validate([
+                'referral_type' => ['nullable', 'in:attendance,circumstance'],
+                'instructor_reason' => ['required', 'string', 'max:1000'],
+            ]);
+            $referralType = $validated['referral_type'] ?? 'attendance';
+            $instructorReason = $validated['instructor_reason'];
+        }
 
         $enrollment->loadMissing('course.schedules', 'attendanceRecords');
         $absenceHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
@@ -1082,11 +1119,17 @@ class FacultyController extends Controller
         $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($enrollment->course);
 
         if ($referralType === 'attendance' && $absenceHours < $weeklyDropThresholdHours) {
-            return back()->with('error', sprintf(
+            $message = sprintf(
                 'This student can be dropped to OSA after reaching %.2f accumulated absence hours (the course weekly hours); current total is %.2f hours.',
                 $weeklyDropThresholdHours,
                 $absenceHours,
-            ));
+            );
+
+            if ($request->wantsJson()) {
+                return response()->json(['success' => false, 'error' => $message], 422);
+            }
+
+            return back()->with('error', $message);
         }
 
         $dropType = match (true) {
@@ -1094,15 +1137,13 @@ class FacultyController extends Controller
             $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
             default => DroppingTransaction::TYPE_WEEKLY_HOURS,
         };
-        $instructorReason = $validated['instructor_reason'];
-
         try {
-            DB::transaction(function () use ($enrollment, $faculty, $absenceHours, $dropType, $instructorReason): void {
+            $drop = DB::transaction(function () use ($enrollment, $faculty, $absenceHours, $dropType, $instructorReason): DroppingTransaction {
                 $enrollment->update(['status' => 'dropped']);
 
                 $sequence = DroppingTransaction::where('enrollment_id', $enrollment->enrollment_id)->count() + 1;
 
-                DroppingTransaction::create([
+                $drop = DroppingTransaction::create([
                     'enrollment_id' => $enrollment->enrollment_id,
                     'dropped_by' => $faculty->faculty_id,
                     'absence_hours_at_drop' => $absenceHours,
@@ -1121,6 +1162,8 @@ class FacultyController extends Controller
                         'sent_at' => now(),
                     ]);
                 }
+
+                return $drop;
             });
 
             $message = $dropType === DroppingTransaction::TYPE_PERMANENT
@@ -1129,9 +1172,31 @@ class FacultyController extends Controller
                     ? "Student {$enrollment->student->fullName} has been dropped from the course. The stated reason has been recorded for OSA."
                     : "Student {$enrollment->student->fullName} has been dropped to OSA for readmission review. The stated reason has been recorded for OSA.");
 
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $message,
+                    'drop' => [
+                        'sequence' => $drop->sequence_in_cycle,
+                        'date' => $drop->drop_date?->format('M j, Y'),
+                        'absence_hours' => (float) $drop->absence_hours_at_drop,
+                        'type' => $drop->drop_type,
+                        'osa_status' => 'Dropped',
+                        'status' => 'Awaiting student request',
+                    ],
+                ]);
+            }
+
             return back()->with('success', $message);
         } catch (\Throwable $exception) {
             report($exception);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Failed to drop student. Please try again.',
+                ], 500);
+            }
 
             return back()->with('error', 'Failed to drop student. Please try again.');
         }
@@ -1167,7 +1232,7 @@ class FacultyController extends Controller
 
         $records = $enrollment->attendanceRecords()
             ->orderBy('session_date', 'desc')
-            ->get(['attendance_id', 'session_date', 'status', 'hours_absent', 'remarks', 'is_out_of_schedule']);
+            ->get(['attendance_id', 'session_date', 'schedule_id', 'status', 'hours_absent', 'remarks', 'is_out_of_schedule']);
 
         return response()->json([
             'student_name' => $enrollment->student->fullName,
