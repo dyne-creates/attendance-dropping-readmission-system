@@ -51,7 +51,6 @@ class ReadmissionRequest extends Model
         'excused_hours_deducted',
         'correction_requested_at',
         'policy_acknowledged_at',
-        'channel',
         // 'pending' | 'approved' | 'rejected' — defaults to 'pending'
         'status',
         'notice_sent_date',

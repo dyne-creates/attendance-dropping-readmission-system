@@ -161,11 +161,6 @@
                         <dd class="mt-1 text-sm">{{ \App\Models\ReadmissionRequest::reasonLabel((string) $request->reason_code) }}</dd>
                     </div>
 
-                    <div>
-                        <dt class="text-sm font-medium muted">Submission channel</dt>
-                        <dd class="mt-1"><span class="badge badge-neutral">{{ strtoupper($request->channel) }}</span></dd>
-                    </div>
-
                     <div class="sm:col-span-2">
                         <dt class="text-sm font-medium muted">Details</dt>
                         <dd class="mt-1 whitespace-pre-line text-sm">{{ $request->reason_details ?? 'No additional details provided.' }}</dd>

@@ -162,7 +162,6 @@ class StudentReadmissionController extends Controller
                     'reason_code' => $validated['reason_code'],
                     'reason_details' => $validated['reason_details'] ?? null,
                     'policy_acknowledged_at' => now(),
-                    'channel' => 'online',
                 ]);
 
                 if ($request->hasFile('attachment')) {

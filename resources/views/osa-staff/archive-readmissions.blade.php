@@ -28,7 +28,6 @@
                             <th scope="col">Course</th>
                             <th scope="col">Reason</th>
                             <th scope="col">Drop level</th>
-                            <th scope="col">Channel</th>
                             <th scope="col">Status</th>
                             <th scope="col">Processed</th>
                             <th scope="col">Form</th>
@@ -63,8 +62,6 @@
                                     @endif
                                 </td>
 
-                                <td>{{ strtoupper($record->channel) }}</td>
-
                                 <td>
                                     @if (($record->outcome ?? $record->status) === 'approved')
                                         <span class="badge badge-success">Approved</span>
@@ -94,7 +91,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center muted">
+                                <td colspan="7" class="py-12 text-center muted">
                                     No processed readmission requests found.
                                 </td>
                             </tr>

@@ -220,7 +220,6 @@ class FacultyAttendanceTest extends TestCase
                     'attempt_number' => 1,
                     'reason_code' => 'other',
                     'reason_details' => 'Earlier excused readmission decision.',
-                    'channel' => 'online',
                     'status' => 'approved',
                     'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
                     'processed_date' => '2026-09-02',
@@ -240,7 +239,6 @@ class FacultyAttendanceTest extends TestCase
                 'attempt_number' => 1,
                 'reason_code' => 'other',
                 'reason_details' => 'Student readmission status test.',
-                'channel' => 'online',
                 'status' => $osaStatus['outcome'] === ReadmissionRequest::OUTCOME_EXCUSED
                     ? 'approved'
                     : ($osaStatus['outcome'] === null ? 'pending' : 'rejected'),
@@ -254,7 +252,6 @@ class FacultyAttendanceTest extends TestCase
                     'attempt_number' => 2,
                     'reason_code' => 'other',
                     'reason_details' => 'Corrected request is awaiting review.',
-                    'channel' => 'online',
                     'status' => 'pending',
                 ]);
             }
@@ -1721,7 +1718,6 @@ class FacultyAttendanceTest extends TestCase
             'attempt_number' => 2,
             'reason_code' => 'other',
             'reason_details' => 'I am submitting a corrected readmission application.',
-            'channel' => 'online',
             'status' => 'pending',
         ]);
         $this->createDroppedEnrollmentWithHistory('Alex', 'Brown', '2025-0003', 3);
@@ -2404,7 +2400,6 @@ class FacultyAttendanceTest extends TestCase
             'attempt_number' => 1,
             'reason_code' => 'other',
             'reason_details' => 'OSA processing attendance access test.',
-            'channel' => 'online',
             'status' => in_array($outcome, [
                 ReadmissionRequest::OUTCOME_APPROVED,
                 ReadmissionRequest::OUTCOME_EXCUSED,
@@ -2473,7 +2468,6 @@ class FacultyAttendanceTest extends TestCase
                 'attempt_number' => 1,
                 'reason_code' => 'other',
                 'reason_details' => 'OSA outcome drop indicator test.',
-                'channel' => 'online',
                 'status' => $outcome === ReadmissionRequest::OUTCOME_EXCUSED ? 'approved' : 'rejected',
                 'outcome' => $outcome,
                 'processed_date' => '2026-10-02',

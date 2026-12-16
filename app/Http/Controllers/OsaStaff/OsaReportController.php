@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OsaReportController extends Controller
@@ -169,7 +170,7 @@ class OsaReportController extends Controller
             'Readmission ID', 'Attempt', 'Student ID', 'Student name', 'Program', 'Year level',
             'Subject', 'Course', 'Section', 'Faculty', 'Drop date', 'Drop type', 'Absence hours at drop',
             'Faculty referral note', 'Request status', 'Outcome', 'Reason', 'Request details', 'OSA note',
-            'Channel', 'Submitted', 'Processed', 'Processed by', 'Correction requested', 'Excused dates',
+            'Submitted', 'Processed', 'Processed by', 'Correction requested', 'Excused dates',
             'Excused hours deducted',
         ];
         $rows = $records->map(function (object $record): array {
@@ -195,7 +196,6 @@ class OsaReportController extends Controller
                 ReadmissionRequest::reasonLabel((string) $record->reason_code),
                 (string) ($record->reason_details ?? ''),
                 (string) ($record->rejection_reason ?? ''),
-                strtoupper((string) $record->channel),
                 (string) $record->submission_date,
                 (string) ($record->processed_date ?? ''),
                 (string) ($record->processed_by_name ?? ''),

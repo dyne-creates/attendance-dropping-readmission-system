@@ -17,6 +17,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,6 +27,11 @@ use Tests\TestCase;
 class StudentReadmissionTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_readmission_requests_do_not_store_a_submission_channel(): void
+    {
+        $this->assertSame(false, Schema::hasColumn('readmission_requests', 'channel'));
+    }
 
     public function test_dropped_student_can_view_all_recorded_absences_in_date_order(): void
     {
@@ -106,7 +112,6 @@ class StudentReadmissionTest extends TestCase
         ReadmissionRequest::create([
             'drop_id' => $firstDrop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
             'status' => 'rejected',
             'outcome' => ReadmissionRequest::OUTCOME_NOT_EXCUSED,
             'rejection_reason' => 'Please provide more information.',
@@ -123,7 +128,6 @@ class StudentReadmissionTest extends TestCase
         ReadmissionRequest::create([
             'drop_id' => $secondDrop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
             'status' => 'approved',
             'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
         ]);
@@ -153,7 +157,6 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
             'policy_acknowledged_at' => '2026-10-11 10:00:00',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
 
@@ -189,7 +192,6 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
             'policy_acknowledged_at' => '2026-10-11 10:00:00',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
         $facultyUser = User::query()->findOrFail($faculty->user_id);
@@ -197,12 +199,14 @@ class StudentReadmissionTest extends TestCase
         $this->actingAs($osaUser)
             ->get(route('osa.readmissions'))
             ->assertSee('Permanent')
-            ->assertSee('OSA may still review readmission.');
+            ->assertSee('OSA may still review readmission.')
+            ->assertDontSee('Channel');
 
         $this->actingAs($osaUser)
             ->get(route('osa.readmissions.show', $readmission->readmission_id))
             ->assertSee('Permanent-drop level (20% of semester hours)')
-            ->assertSee('OSA may still review and approve readmission.');
+            ->assertSee('OSA may still review and approve readmission.')
+            ->assertDontSee('Submission channel');
 
         Mail::fake();
 
@@ -229,7 +233,8 @@ class StudentReadmissionTest extends TestCase
 
         $this->actingAs($osaUser)
             ->get(route('osa.archive.readmissions'))
-            ->assertSee('Permanent');
+            ->assertSee('Permanent')
+            ->assertDontSee('Channel');
     }
 
     public function test_dropped_student_can_submit_a_readmission_request_with_a_pdf_supporting_document(): void
@@ -254,7 +259,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::query()->firstOrFail();
         $this->assertSame('dental_medical', $readmission->reason_code);
         $this->assertSame('I was unable to attend due to a medical concern.', $readmission->reason_details);
-        $this->assertSame('online', $readmission->channel);
         $this->assertSame('pending', $readmission->status);
         $this->assertNotNull($readmission->policy_acknowledged_at);
         $this->assertSame(
@@ -431,7 +435,6 @@ class StudentReadmissionTest extends TestCase
         ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
         ]);
 
         $response = $this->actingAs($user)
@@ -454,7 +457,6 @@ class StudentReadmissionTest extends TestCase
             'attempt_number' => 1,
             'reason_code' => 'other',
             'reason_details' => 'My original explanation.',
-            'channel' => 'online',
         ]);
 
         Mail::fake();
@@ -505,7 +507,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
         Mail::fake();
@@ -556,7 +557,6 @@ class StudentReadmissionTest extends TestCase
         ReadmissionRequest::create([
             'drop_id' => $firstDrop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
             'status' => 'approved',
             'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
         ]);
@@ -570,7 +570,6 @@ class StudentReadmissionTest extends TestCase
         $secondRequest = ReadmissionRequest::create([
             'drop_id' => $secondDrop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
 
         $this->actingAs(User::factory()->osaStaff()->create())
@@ -587,7 +586,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
 
         $this->actingAs(User::factory()->osaStaff()->create())
@@ -615,7 +613,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
 
         $this->actingAs(User::factory()->osaStaff()->create())
@@ -647,7 +644,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
 
         $this->actingAs(User::factory()->osaStaff()->create())
@@ -682,7 +678,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
         $reason = 'Please include the missing supporting information.';
@@ -728,7 +723,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
 
@@ -750,7 +744,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'mental_health',
-            'channel' => 'online',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
 
@@ -778,7 +771,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
         ]);
         $document = $readmission->excuseDocuments()->create([
             'document_type' => 'supporting_document',
@@ -804,7 +796,6 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
             'rejection_reason' => 'Please provide more details.',
-            'channel' => 'online',
             'status' => 'rejected',
         ]);
         $document = $readmission->excuseDocuments()->create([
@@ -833,7 +824,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
             'status' => 'rejected',
         ]);
         $document = $readmission->excuseDocuments()->create([
@@ -865,7 +855,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
             'status' => 'rejected',
         ]);
         $document = $readmission->excuseDocuments()->create([
@@ -901,7 +890,6 @@ class StudentReadmissionTest extends TestCase
         $readmission = ReadmissionRequest::create([
             'drop_id' => $drop->drop_id,
             'reason_code' => 'dental_medical',
-            'channel' => 'online',
         ]);
         $document = $readmission->excuseDocuments()->create([
             'document_type' => 'supporting_document',
@@ -926,13 +914,11 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $studentDrop->drop_id,
             'reason_code' => 'personal_family',
             'reason_details' => 'My private request details.',
-            'channel' => 'online',
         ]);
         ReadmissionRequest::create([
             'drop_id' => $otherDrop->drop_id,
             'reason_code' => 'mental_health',
             'reason_details' => 'Another student private request details.',
-            'channel' => 'online',
         ]);
 
         $response = $this->actingAs($studentUser)->get(route('student.mail'));
@@ -951,13 +937,11 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $firstDrop->drop_id,
             'reason_code' => 'personal_family',
             'reason_details' => 'First workbook record.',
-            'channel' => 'online',
         ]);
         ReadmissionRequest::create([
             'drop_id' => $secondDrop->drop_id,
             'reason_code' => 'mental_health',
             'reason_details' => 'Second workbook record.',
-            'channel' => 'f2f',
         ]);
         Guardian::create([
             'student_id' => $firstStudent->student_id,
@@ -990,6 +974,7 @@ class StudentReadmissionTest extends TestCase
         $this->assertSame(false, str_contains($workbook, 'Additional Contact'));
         $this->assertSame(true, str_contains($workbook, 'First workbook record.'));
         $this->assertSame(true, str_contains($workbook, 'Second workbook record.'));
+        $this->assertSame(false, str_contains($workbook, 'Channel'));
         $this->assertSame(3, substr_count($workbook, '<row '));
     }
 
@@ -1001,13 +986,11 @@ class StudentReadmissionTest extends TestCase
             'drop_id' => $firstDrop->drop_id,
             'reason_code' => 'personal_family',
             'reason_details' => 'Selected form details.',
-            'channel' => 'online',
         ]);
         ReadmissionRequest::create([
             'drop_id' => $secondDrop->drop_id,
             'reason_code' => 'mental_health',
             'reason_details' => 'Unrelated form details.',
-            'channel' => 'f2f',
         ]);
         $osaUser = User::factory()->osaStaff()->create();
 
@@ -1023,6 +1006,24 @@ class StudentReadmissionTest extends TestCase
         $this->assertSame(true, str_contains($workbook, '09171234567'));
         $this->assertSame(false, str_contains($workbook, $secondStudent->student_number));
         $this->assertSame(false, str_contains($workbook, 'Unrelated form details.'));
+        $this->assertSame(false, str_contains($workbook, 'Channel'));
+    }
+
+    public function test_osa_readmission_report_excel_omits_submission_channel(): void
+    {
+        [, $student, , , $drop] = $this->createDroppedStudent();
+        ReadmissionRequest::create([
+            'drop_id' => $drop->drop_id,
+            'reason_code' => 'personal_family',
+        ]);
+        $osaUser = User::factory()->osaStaff()->create();
+
+        $response = $this->actingAs($osaUser)->get(route('osa.reports.readmissions.extract'));
+
+        $response->assertOk();
+        $workbook = $this->readWorkbookXml($response->baseResponse);
+        $this->assertSame(true, str_contains($workbook, $student->student_number));
+        $this->assertSame(false, str_contains($workbook, 'Channel'));
     }
 
     public function test_students_cannot_download_osa_readmission_exports(): void

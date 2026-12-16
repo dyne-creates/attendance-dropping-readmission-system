@@ -31,7 +31,6 @@
                             <th scope="col">Reason</th>
                             <th scope="col">Drop level</th>
                             <th scope="col">Attempt</th>
-                            <th scope="col">Channel</th>
                             <th scope="col" class="text-right">Action</th>
                         </tr>
                     </thead>
@@ -69,8 +68,6 @@
 
                                 <td>{{ $request->attempt_number }}</td>
 
-                                <td><span class="badge badge-neutral">{{ strtoupper($request->channel) }}</span></td>
-
                                 <td class="text-right">
                                     <a href="{{ route('osa.readmissions.show', $request->readmission_id) }}"
                                        class="btn btn-primary btn-sm"
@@ -81,7 +78,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="py-12 text-center muted">
+                                <td colspan="7" class="py-12 text-center muted">
                                     No pending readmission requests.
                                 </td>
                             </tr>

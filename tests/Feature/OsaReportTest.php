@@ -81,6 +81,7 @@ class OsaReportTest extends TestCase
         $response->assertSee('data-report-tab="readmissions"', false);
         $response->assertSee('data-report-tab="absences"', false);
         $response->assertSee('data-report-panel="absences"', false);
+        $response->assertDontSee('Channel');
         $response->assertSee('as of');
         $response->assertDontSee('window.setInterval(updateReportClock, 1000)', false);
         $this->assertSame('/osa/reports/pdf', parse_url(route('osa.reports.pdf.generate'), PHP_URL_PATH));
@@ -114,6 +115,7 @@ class OsaReportTest extends TestCase
         $responseReadmissions = $this->actingAs($osaUser)->get(route('osa.reports', ['tab' => 'readmissions']));
         $responseReadmissions->assertOk();
         $responseReadmissions->assertSeeText('Readmission requests and outcomes');
+        $responseReadmissions->assertDontSee('Channel');
 
         $responseAbsences = $this->actingAs($osaUser)->get(route('osa.reports', ['tab' => 'absences']));
         $responseAbsences->assertOk();
@@ -381,7 +383,6 @@ class OsaReportTest extends TestCase
             'attempt_number' => 1,
             'reason_code' => 'dental_medical',
             'reason_details' => 'Medical certificate attached',
-            'channel' => 'online',
             'status' => 'approved',
             'outcome' => ReadmissionRequest::OUTCOME_EXCUSED,
             'excused_from' => '2026-10-08',
@@ -396,7 +397,6 @@ class OsaReportTest extends TestCase
             'drop_id' => $drop2->drop_id,
             'attempt_number' => 1,
             'reason_code' => 'mental_health',
-            'channel' => 'f2f',
             'status' => 'pending',
             'created_at' => '2026-11-02 10:00:00',
         ]);
