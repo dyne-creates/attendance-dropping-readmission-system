@@ -1370,7 +1370,7 @@
         </style>
 
         <template x-teleport="body">
-            <div class="fixed inset-0 z-[60]"
+            <div class="fixed inset-0 z-[100]"
                  :class="studentPanelOpen ? 'pointer-events-auto' : 'pointer-events-none'"
                  @keydown.escape.window="handleStudentPanelEscape()">
                 <button x-show="studentPanelOpen" x-transition.opacity type="button" class="absolute inset-0 h-full w-full cursor-default bg-gray-950/55"
@@ -1533,7 +1533,7 @@
                                 <p x-show="dropError" x-cloak class="text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
                                 <div class="flex justify-end gap-2">
                                     <button type="button" @click="cancelDropForm()" :disabled="dropSubmitting" class="min-h-11 rounded-md border border-gray-300 px-4 text-sm font-semibold hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-800">Cancel</button>
-                                    <button id="review-student-drop" type="button" @click="openDropConfirmation()" :disabled="!dropRemarksValid() || !panelStudent()?.is_drop_eligible || !panelStudent()?.can_record_attendance || dropSubmitting" class="min-h-11 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Review drop</button>
+                                    <button id="review-student-drop" type="button" @click="openDropConfirmation()" :disabled="!dropRemarksValid() || !panelStudent()?.can_record_attendance || dropSubmitting" class="min-h-11 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Review drop</button>
                                 </div>
                             </section>
 
@@ -1542,9 +1542,9 @@
                     </div>
 
                     <footer class="shrink-0 border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
-                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">An attendance drop is available after the existing weekly absence-hours threshold is reached.</p>
+                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the weekly absence-hours threshold. You can still refer the case to OSA after confirming the drop.</p>
                         <p x-show="panelStudent()?.is_dropped" x-cloak class="mb-2 text-xs text-gray-600 dark:text-gray-300">This enrollment is already dropped. Its OSA and readmission status is shown above.</p>
-                        <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || !panelStudent()?.is_drop_eligible || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
+                        <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
                     </footer>
                 </aside>
             </div>
@@ -1552,7 +1552,7 @@
 
         <template x-teleport="body">
             <div x-show="dropConfirmOpen" x-cloak
-                 class="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto p-4"
+                 class="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-4"
                  @click.self="cancelDropConfirmation()"
                  @keydown.escape.stop.prevent="cancelDropConfirmation()"
                  @keydown.tab.window="trapDropConfirmationFocus($event)">
@@ -1564,7 +1564,8 @@
                         <p>Reason: <span class="font-semibold">Excessive absences</span></p>
                         <p>Absence standing: <span x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours; <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% semester limit.</p>
                         <p class="whitespace-pre-line">Remarks for OSA: <span x-text="dropRemarks.trim()"></span></p>
-                        <p x-show="!panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student is below the semester permanent-drop level. The existing weekly-hours rule still allows this attendance referral.</p>
+                        <p x-show="!panelStudent()?.is_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This student has not reached the weekly absence-hours threshold. Are you sure you want to drop <span class="font-semibold" x-text="panelStudent()?.student_name || 'this student'"></span> anyway? The case will be referred to OSA for review.</p>
+                        <p x-show="panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student is below the semester permanent-drop level. The existing weekly-hours rule allows this attendance referral.</p>
                         <p>The student will be marked Dropped in <span class="font-semibold" x-text="courseSubjectCode || 'this subject'"></span>. The existing student readmission workflow determines when OSA reviews the case.</p>
                     </div>
                     <p x-show="dropError" x-cloak class="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
@@ -1920,7 +1921,7 @@
                 },
 
                 openDropForm() {
-                    if (!this.panelStudent()?.can_record_attendance || !this.panelStudent()?.is_drop_eligible) {
+                    if (!this.panelStudent()?.can_record_attendance) {
                         return;
                     }
 
@@ -1939,7 +1940,7 @@
                 },
 
                 openDropConfirmation() {
-                    if (!this.dropRemarksValid() || !this.panelStudent()?.is_drop_eligible || !this.panelStudent()?.can_record_attendance) {
+                    if (!this.dropRemarksValid() || !this.panelStudent()?.can_record_attendance) {
                         return;
                     }
 

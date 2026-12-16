@@ -48,7 +48,7 @@
 
         <div x-data="appDialogs" @app-dialog.window="openAppDialog($event.detail)">
             <div x-show="dialogOpen" x-cloak
-                 class="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto p-4"
+                 class="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto p-4"
                  @keydown.escape.window="closeAppDialog()">
                 <button type="button" class="modal-scrim absolute inset-0 cursor-default"
                         aria-label="Close dialog" @click="closeAppDialog()"></button>
