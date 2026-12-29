@@ -84,13 +84,13 @@ class FacultyCourseController extends Controller
             });
 
             return redirect()->route('faculty.subjects')
-                ->with('success', 'Subject created successfully.');
+                ->with('success', 'Class list created successfully.');
         } catch (\Throwable $exception) {
             report($exception);
 
             return back()
                 ->withInput()
-                ->with('error', 'The subject could not be created. Please review the details and try again.');
+                ->with('error', 'The class list could not be created. Please review the details and try again.');
         }
     }
 
@@ -124,7 +124,7 @@ class FacultyCourseController extends Controller
 
         if (! $enrollment->wasRecentlyCreated) {
             throw ValidationException::withMessages([
-                'student_number' => 'This student already has an enrollment record for this subject.',
+                'student_number' => 'This student already has an enrollment record for this class list.',
             ]);
         }
 
@@ -287,7 +287,7 @@ class FacultyCourseController extends Controller
 
                 if ($rosterStudentIds->contains(null) || $rosterStudentIds->all() !== $enrolledStudentIds->all()) {
                     throw ValidationException::withMessages([
-                        'file' => 'This subject code and section already exist for the selected faculty and school year.',
+                        'file' => 'This class list code and section already exist for the selected faculty and school year.',
                     ]);
                 }
 
@@ -303,7 +303,7 @@ class FacultyCourseController extends Controller
 
                 if ($updatedStudentCount === 0) {
                     throw ValidationException::withMessages([
-                        'file' => 'This subject code and section already exist for the selected faculty and school year.',
+                        'file' => 'This class list code and section already exist for the selected faculty and school year.',
                     ]);
                 }
 
@@ -510,13 +510,13 @@ class FacultyCourseController extends Controller
             });
 
             return redirect()->route('faculty.subjects')
-                ->with('success', "Subject '{$course->subject_code}' updated successfully.");
+                ->with('success', "Class list '{$course->subject_code}' updated successfully.");
         } catch (\Throwable $exception) {
             report($exception);
 
             return back()
                 ->withInput()
-                ->with('error', "The subject '{$course->subject_code}' could not be updated. Please try again.");
+                ->with('error', "The class list '{$course->subject_code}' could not be updated. Please try again.");
         }
     }
 
@@ -553,7 +553,7 @@ class FacultyCourseController extends Controller
 
         if ($duplicateExists) {
             throw ValidationException::withMessages([
-                'start_time' => 'This subject already has a schedule slot for that day and time.',
+                'start_time' => 'This class list already has a schedule slot for that day and time.',
             ]);
         }
         $this->assertNoRoomScheduleConflicts([$validated], $course, '');
@@ -581,12 +581,12 @@ class FacultyCourseController extends Controller
     public function archive(Request $request, Course $course): RedirectResponse
     {
         $this->authorizeCourseOwnership($request, $course);
-        abort_if($course->is_archived, 404, 'This subject is already archived.');
+        abort_if($course->is_archived, 404, 'This class list is already archived.');
 
         $course->update(['is_archived' => true]);
 
         return redirect()->route('faculty.subjects')
-            ->with('success', "Subject {$course->subject_code} was archived. Its student and attendance records have been kept.");
+            ->with('success', "Class list {$course->subject_code} was archived. Its student and attendance records have been kept.");
     }
 
     /**
@@ -602,7 +602,7 @@ class FacultyCourseController extends Controller
 
             return redirect()
                 ->route('faculty.courses.edit', $course)
-                ->with('error', "Cannot delete {$course->subject_code} because {$label} currently enrolled. Enrolled students must be removed before deleting a subject.");
+                ->with('error', "Cannot delete {$course->subject_code} because {$label} currently enrolled. Enrolled students must be removed before deleting a class list.");
         }
 
         try {
@@ -614,7 +614,7 @@ class FacultyCourseController extends Controller
             });
 
             return redirect()->route('faculty.subjects')
-                ->with('success', "Subject '{$course->subject_code}' was deleted successfully.");
+                ->with('success', "Class list '{$course->subject_code}' was deleted successfully.");
         } catch (QueryException $exception) {
             report($exception);
 
@@ -626,25 +626,25 @@ class FacultyCourseController extends Controller
 
             return redirect()
                 ->route('faculty.courses.edit', $course)
-                ->with('error', "The subject '{$course->subject_code}' could not be deleted. An error occurred while processing the request.");
+                ->with('error', "The class list '{$course->subject_code}' could not be deleted. An error occurred while processing the request.");
         }
     }
 
     public function restore(Request $request, Course $course): RedirectResponse
     {
         $this->authorizeCourseOwnership($request, $course);
-        abort_unless($course->is_archived, 404, 'This subject is not archived.');
+        abort_unless($course->is_archived, 404, 'This class list is not archived.');
 
         $course->update(['is_archived' => false]);
 
         return redirect()->route('faculty.subjects')
-            ->with('success', "Subject {$course->subject_code} was restored.");
+            ->with('success', "Class list {$course->subject_code} was restored.");
     }
 
     private function authorizeActiveCourse(Request $request, Course $course): void
     {
         $this->authorizeCourseOwnership($request, $course);
-        abort_if($course->is_archived, 404, 'This subject is archived.');
+        abort_if($course->is_archived, 404, 'This class list is archived.');
     }
 
     private function authorizeCourseOwnership(Request $request, Course $course): void
@@ -653,7 +653,7 @@ class FacultyCourseController extends Controller
         $faculty = $request->user()->facultyMember;
 
         if ($course->faculty_id !== $faculty->faculty_id) {
-            abort(403, 'You do not have permission to manage this subject.');
+            abort(403, 'You do not have permission to manage this class list.');
         }
     }
 
@@ -675,7 +675,7 @@ class FacultyCourseController extends Controller
 
             if (isset($seenSlots[$slotKey])) {
                 throw ValidationException::withMessages([
-                    "schedules.{$index}.start_time" => 'This subject cannot have duplicate schedule slots for the same day and time.',
+                    "schedules.{$index}.start_time" => 'This class list cannot have duplicate schedule slots for the same day and time.',
                 ]);
             }
 
@@ -714,7 +714,7 @@ class FacultyCourseController extends Controller
                 $field = $inputKeyPrefix === '' ? 'room' : "{$inputKeyPrefix}.{$index}.room";
 
                 throw ValidationException::withMessages([
-                    $field => 'This room is already booked for that day and time by another subject.',
+                    $field => 'This room is already booked for that day and time by another class list.',
                 ]);
             }
         }

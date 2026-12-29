@@ -280,11 +280,11 @@
                     </div>
                 </div>
 
-                {{-- Chart 5: Accumulated Absence Hours by Subject --}}
+                {{-- Chart 5: Accumulated Absence Hours by Class List --}}
                 <div class="card report-chart-card p-5 lg:col-span-2">
                     <div class="flex items-center justify-between pb-3 border-b mb-3">
-                        <h3 class="text-sm font-semibold">5. Accumulated absence hours by subject code</h3>
-                        <span class="muted text-xs">Top subjects by total absences</span>
+                        <h3 class="text-sm font-semibold">5. Accumulated absence hours by class list code</h3>
+                        <span class="muted text-xs">Top class lists by total absences</span>
                     </div>
                     <div class="h-64 relative">
                         <canvas id="chartAbsence"></canvas>
@@ -423,7 +423,7 @@
                                 <th scope="col">Student ID</th>
                                 <th scope="col">Student name</th>
                                 <th scope="col">Program</th>
-                                <th scope="col">Subject</th>
+                                <th scope="col">Class list</th>
                                 <th scope="col">Referring faculty</th>
                                 <th scope="col">Reason for referral</th>
                                 <th scope="col">Absence hours</th>
@@ -535,7 +535,7 @@
                                 <th scope="col">Student ID</th>
                                 <th scope="col">Student name</th>
                                 <th scope="col">Program</th>
-                                <th scope="col">Subject</th>
+                                <th scope="col">Class list</th>
                                 <th scope="col">Section</th>
                                 <th scope="col">Session date</th>
                                 <th scope="col">Attendance mark</th>

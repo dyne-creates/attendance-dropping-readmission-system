@@ -334,8 +334,8 @@
                 <tr>
                     <td colspan="2" class="chart-cell">
                         <div class="chart-box">
-                            <div class="chart-title">5. Accumulated absence hours by subject</div>
-                            <img src="{{ $chart_paths['chart_absence'] }}" class="chart-img" style="max-height: 200px;" alt="Absences by subject" />
+                            <div class="chart-title">5. Accumulated absence hours by class list code</div>
+                            <img src="{{ $chart_paths['chart_absence'] }}" class="chart-img" style="max-height: 200px;" alt="Absences by class list" />
                         </div>
                     </td>
                 </tr>
@@ -385,7 +385,7 @@
             <tr>
                 <th width="14%">Student ID</th>
                 <th width="22%">Student name</th>
-                <th width="14%">Subject</th>
+                <th width="14%">Class list</th>
                 <th width="22%">Referring faculty</th>
                 <th width="18%">Reason</th>
                 <th width="10%">Referral date</th>
@@ -417,7 +417,7 @@
                 <th width="10%">Request #</th>
                 <th width="12%">Student ID</th>
                 <th width="20%">Student name</th>
-                <th width="12%">Subject</th>
+                <th width="12%">Class list</th>
                 <th width="14%">Submitted</th>
                 <th width="12%">Status</th>
                 <th width="10%">Processed</th>
@@ -463,7 +463,7 @@
             <tr>
                 <th width="14%">Student ID</th>
                 <th width="24%">Student name</th>
-                <th width="14%">Subject</th>
+                <th width="14%">Class list</th>
                 <th width="14%">Session date</th>
                 <th width="14%">Status</th>
                 <th width="20%">Absence hours</th>

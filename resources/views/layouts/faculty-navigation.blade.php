@@ -4,6 +4,6 @@
     subtitle="Faculty portal"
     :links="[
         ['label' => 'Attendance', 'route' => 'faculty.dashboard', 'group' => 'OVERVIEW'],
-        ['label' => 'Subjects', 'route' => 'faculty.subjects', 'active' => 'faculty.subjects', 'group' => 'CLASSES'],
+        ['label' => 'Class Lists', 'route' => 'faculty.subjects', 'active' => 'faculty.subjects', 'group' => 'CLASSES'],
     ]"
 />

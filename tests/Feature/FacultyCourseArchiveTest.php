@@ -43,7 +43,7 @@ class FacultyCourseArchiveTest extends TestCase
             ->post(route('faculty.courses.archive', $course));
 
         $response->assertRedirect(route('faculty.subjects'))
-            ->assertSessionHas('success', 'Subject AGLDEV1 was archived. Its student and attendance records have been kept.');
+            ->assertSessionHas('success', 'Class list AGLDEV1 was archived. Its student and attendance records have been kept.');
         $this->assertDatabaseHas('courses', [
             'course_id' => $course->course_id,
             'is_archived' => true,
@@ -61,8 +61,8 @@ class FacultyCourseArchiveTest extends TestCase
         $this->actingAs($faculty->user)
             ->get(route('faculty.courses.edit', $course))
             ->assertOk()
-            ->assertSee('Archive subject')
-            ->assertDontSee('Delete Subject');
+            ->assertSee('Archive class list')
+            ->assertDontSee('Delete class list');
     }
 
     public function test_archived_subjects_are_hidden_from_active_lists_and_shown_with_restore_action(): void
@@ -95,7 +95,7 @@ class FacultyCourseArchiveTest extends TestCase
             ->post(route('faculty.courses.restore', $course));
 
         $response->assertRedirect(route('faculty.subjects'))
-            ->assertSessionHas('success', 'Subject AGLDEV1 was restored.');
+            ->assertSessionHas('success', 'Class list AGLDEV1 was restored.');
         $this->assertDatabaseHas('courses', [
             'course_id' => $course->course_id,
             'is_archived' => false,

@@ -2,15 +2,15 @@
     <x-slot name="header">
         <x-page-header
             eyebrow="Faculty"
-            title="Subjects"
-            description="Choose a subject to open its attendance list, or manage its schedule."
+            title="Class Lists"
+            description="Choose a class list to open attendance or manage its schedule."
         >
             <x-slot name="actions">
                 <button type="button" class="btn btn-secondary btn-sm"
                         @click="$dispatch('open-class-list-import')">
-                    Import subject class list
+                    Import class list
                 </button>
-                <a href="{{ route('faculty.courses.create') }}" class="btn btn-primary btn-sm">Add subject</a>
+                <a href="{{ route('faculty.courses.create') }}" class="btn btn-primary btn-sm">Add class list</a>
             </x-slot>
         </x-page-header>
     </x-slot>
@@ -61,22 +61,22 @@
                            aria-label="Open attendance for {{ $course->subject_code }} section {{ $course->section }}">Open attendance</a>
                         <a href="{{ route('faculty.courses.edit', $course) }}"
                            class="btn btn-secondary btn-sm"
-                           aria-label="Edit subject {{ $course->subject_code }} section {{ $course->section }}">Edit subject</a>
+                           aria-label="Edit class list {{ $course->subject_code }} section {{ $course->section }}">Edit class list</a>
                     </div>
                 </div>
             </article>
         @empty
             <section class="card space-y-3 p-8 text-center">
                 <div>
-                    <h2 class="font-semibold">No active subjects</h2>
-                    <p class="mt-1 text-sm muted">Import a class list or add a subject to get started.</p>
+                    <h2 class="font-semibold">No active class lists</h2>
+                    <p class="mt-1 text-sm muted">Import a class list or add one to get started.</p>
                 </div>
                 <div class="flex justify-center gap-2">
                     <button type="button" class="btn btn-secondary"
                             @click="$dispatch('open-class-list-import')">
-                        Import subject class list
+                        Import class list
                     </button>
-                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-primary">Add subject</a>
+                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-primary">Add class list</a>
                 </div>
             </section>
         @endforelse
@@ -85,7 +85,7 @@
             <section class="space-y-3 pt-4">
                 <div>
                     <h2 class="text-lg font-semibold">Archived classes</h2>
-                    <p class="mt-1 text-sm muted">Archived subjects are hidden from attendance entry. Their records are kept and can be restored.</p>
+                    <p class="mt-1 text-sm muted">Archived class lists are hidden from attendance entry. Their records are kept and can be restored.</p>
                 </div>
 
                 @foreach ($archivedCourses as $course)
@@ -122,7 +122,7 @@
                      role="dialog" aria-modal="true" aria-labelledby="class-list-import-heading">
                 <div class="card-header flex items-start justify-between gap-4">
                     <div>
-                        <h2 id="class-list-import-heading" class="font-semibold">Import subject class list</h2>
+                        <h2 id="class-list-import-heading" class="font-semibold">Import class list</h2>
                         <p class="muted mt-1 text-sm">Select up to 10 Blackboard class list workbooks (.xlsx).</p>
                     </div>
                     <button type="button" class="btn btn-ghost btn-sm" aria-label="Close dialog"
@@ -134,7 +134,7 @@
                     @csrf
                     <div class="space-y-3 text-sm">
                         <p class="muted">
-                            The first worksheet must contain subject and schedule details, plus student IDs,
+                            The first worksheet must contain class list and schedule details, plus student IDs,
                             names, programs, year levels, and email addresses. The import creates the course,
                             schedule, student profiles and accounts for new IDs, and enrollments. Imported students
                             can sign in with their University Google account. Existing students are matched by student ID.

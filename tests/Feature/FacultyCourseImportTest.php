@@ -194,7 +194,7 @@ class FacultyCourseImportTest extends TestCase
 
         $response = $this->actingAs($facultyUser)->get(route('faculty.courses.import'));
 
-        $response->assertSee('Import subject class list')
+        $response->assertSee('Import class list')
             ->assertSee('University Google account')
             ->assertDontSee('passwords');
     }
@@ -205,7 +205,7 @@ class FacultyCourseImportTest extends TestCase
 
         $response = $this->actingAs($facultyUser)->get(route('faculty.subjects'));
 
-        $response->assertSee('Import subject class list')
+        $response->assertSee('Import class list')
             ->assertSee('University Google account')
             ->assertDontSee('passwords')
             ->assertSee('@click="$dispatch(\'open-class-list-import\')"', false)

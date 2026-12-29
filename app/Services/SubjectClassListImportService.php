@@ -29,7 +29,7 @@ class SubjectClassListImportService
         $metadata = $worksheetRows[5][1] ?? '';
 
         if ($metadata === '') {
-            throw new InvalidArgumentException('The workbook does not contain the expected subject class list header in cell B5.');
+            throw new InvalidArgumentException('The workbook does not contain the expected class list header in cell B5.');
         }
 
         $course = $this->parseCourse($metadata);
@@ -60,7 +60,7 @@ class SubjectClassListImportService
     private function parseCourse(string $metadata): array
     {
         if (! preg_match('/Subject:\s*([A-Z0-9-]+)\s*\(\s*([^()]+?)\s*\)/i', $metadata, $subjectMatch)) {
-            throw new InvalidArgumentException('The workbook header must include a subject code and course name.');
+            throw new InvalidArgumentException('The workbook header must include a class list code and course name.');
         }
 
         if (! preg_match('/Section\s*:\s*\d+\s*-\s*(.*?)\s*Subject:/i', $metadata, $sectionMatch)) {
@@ -86,7 +86,7 @@ class SubjectClassListImportService
         $subjectCode = trim($subjectMatch[1]);
         $section = trim($sectionMatch[1]);
         if (mb_strlen($courseName) > 150 || mb_strlen($subjectCode) > 20 || $section === '' || mb_strlen($section) > 20) {
-            throw new InvalidArgumentException('The subject name, code, or section in the workbook header is too long or missing.');
+            throw new InvalidArgumentException('The class list name, code, or section in the workbook header is too long or missing.');
         }
 
         return [

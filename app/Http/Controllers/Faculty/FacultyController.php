@@ -504,7 +504,7 @@ class FacultyController extends Controller
         if ($course->faculty_id !== $faculty->faculty_id) {
             abort(403, 'Unauthorized access to this course.');
         }
-        abort_if($course->is_archived, 404, 'This subject is archived.');
+        abort_if($course->is_archived, 404, 'This class list is archived.');
 
         $sessionDate = Carbon::parse($validated['session_date'])->toDateString();
         $scheduleId = $validated['schedule_id'] ?? null;
@@ -636,7 +636,7 @@ class FacultyController extends Controller
         $faculty = $request->user()->facultyMember;
         $course = Course::with('schedules')->where('course_id', $validated['course_id'])->firstOrFail();
         abort_unless($course->faculty_id === $faculty?->faculty_id, 403, 'Unauthorized access to this course.');
-        abort_if($course->is_archived, 404, 'This subject is archived.');
+        abort_if($course->is_archived, 404, 'This class list is archived.');
         try {
             $rows = $importService->rows($validated['file']);
         } catch (InvalidArgumentException $exception) {
@@ -871,7 +871,7 @@ class FacultyController extends Controller
     private function authorizeFacultyCourse(Request $request, Course $course): void
     {
         abort_unless($course->faculty_id === $request->user()->facultyMember?->faculty_id, 403, 'Unauthorized access to this course.');
-        abort_if($course->is_archived, 404, 'This subject is archived.');
+        abort_if($course->is_archived, 404, 'This class list is archived.');
     }
 
     private function scheduleForCourse(Course $course, int $scheduleId): CourseSchedule
@@ -943,7 +943,7 @@ class FacultyController extends Controller
         if ($course->faculty_id !== $faculty->faculty_id) {
             abort(403, 'Unauthorized access to this course.');
         }
-        abort_if($course->is_archived, 404, 'This subject is archived.');
+        abort_if($course->is_archived, 404, 'This class list is archived.');
 
         $enrollment = Enrollment::with([
             'student',
@@ -1081,7 +1081,7 @@ class FacultyController extends Controller
         if ($enrollment->course->faculty_id !== $faculty->faculty_id) {
             abort(403, 'Unauthorized access to this student enrollment.');
         }
-        abort_if($enrollment->course->is_archived, 404, 'This subject is archived.');
+        abort_if($enrollment->course->is_archived, 404, 'This class list is archived.');
 
         $enrollment->loadMissing('latestDroppingTransaction.latestProcessedReadmissionRequest');
 

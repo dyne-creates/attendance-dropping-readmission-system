@@ -14,8 +14,8 @@
     $absenceTotal = (int) $enrollments->sum('absent_count');
 
     $summary = $enrollments->isEmpty()
-        ? 'Subjects and attendance records appear here once you are enrolled.'
-        : $activeCount . ' active ' . Str::plural('subject', $activeCount)
+        ? 'Class lists and attendance records appear here once you are enrolled.'
+        : $activeCount . ' active ' . Str::plural('class list', $activeCount)
             . ', ' . $absenceTotal . ' ' . Str::plural('absence', $absenceTotal) . ' recorded';
 @endphp
 
@@ -136,7 +136,7 @@
                                         @endif
                                         @if ($enrollment->drop_count >= \App\Models\DroppingTransaction::OSA_OFFICE_NOTICE_FROM_DROP)
                                             <p class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200" role="status">
-                                                This is drop number {{ $enrollment->drop_count }} in this subject. Please visit the OSA office for face-to-face guidance; OSA will handle the in-person steps.
+                                                This is drop number {{ $enrollment->drop_count }} in this class list. Please visit the OSA office for face-to-face guidance; OSA will handle the in-person steps.
                                             </p>
                                         @endif
                                     </div>
@@ -335,9 +335,9 @@
             </section>
         @empty
             <div class="card px-6 py-12 text-center">
-                <p class="font-medium">You don’t have any subjects yet.</p>
+                <p class="font-medium">You don’t have any class lists yet.</p>
                 <p class="muted mt-1 text-sm">
-                    Your subjects and attendance summaries will appear here when you’re enrolled.
+                    Your class lists and attendance summaries will appear here when you’re enrolled.
                 </p>
             </div>
         @endforelse

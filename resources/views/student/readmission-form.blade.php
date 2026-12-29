@@ -36,7 +36,7 @@
 
         @if ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_PERMANENT)
             <div class="alert alert-danger" role="status">
-                This is recorded as a permanent-drop case because absences reached 20% of the subject's semester hours.
+                This is recorded as a permanent-drop case because absences reached 20% of the class list's semester hours.
                 OSA may still review and approve your readmission request.
             </div>
         @elseif ($drop->drop_type === \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL)
@@ -128,7 +128,7 @@
                     <dd class="mt-1 font-medium">{{ $enrollment->course->course_name }}</dd>
                 </div>
                 <div>
-                    <dt class="field-label">Subject code</dt>
+                    <dt class="field-label">Class list code</dt>
                     <dd class="mt-1 font-medium">{{ $enrollment->course->subject_code }}</dd>
                 </div>
                 <div>

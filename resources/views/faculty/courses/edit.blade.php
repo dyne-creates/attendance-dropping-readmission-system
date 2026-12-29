@@ -6,17 +6,17 @@
                     {{ $course->subject_code }} &bull; Section {{ $course->section }}
                 </p>
                 <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                    Edit subject
+                    Edit class list
                 </h1>
             </div>
 
             <div class="flex items-center gap-2">
                 <form method="POST" action="{{ route('faculty.courses.archive', $course) }}"
-                      data-confirm="Archive this subject? It will be hidden from active subjects, but its students and attendance history will be kept. You can restore it later.">
+                      data-confirm="Archive this class list? It will be hidden from active class lists, but its students and attendance history will be kept. You can restore it later.">
                     @csrf
                     <button type="submit"
                             class="btn btn-secondary btn-sm">
-                        Archive subject
+                        Archive class list
                     </button>
                 </form>
             </div>

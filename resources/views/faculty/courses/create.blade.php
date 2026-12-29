@@ -3,7 +3,7 @@
         <div>
             <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Faculty portal</p>
             <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                Add subject
+                Add class list
             </h1>
         </div>
     </x-slot>

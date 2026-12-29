@@ -188,11 +188,11 @@
             <div class="card p-8 text-center space-y-3">
                 <div>
                     <p class="font-semibold text-lg">No course selected</p>
-                    <p class="muted mt-1 text-sm">Create a subject manually or import a Blackboard class list to get started.</p>
+                    <p class="muted mt-1 text-sm">Create a class list or import one from Blackboard to get started.</p>
                 </div>
                 <div class="flex flex-wrap justify-center gap-2">
                     <a href="{{ route('faculty.courses.import') }}" class="btn btn-primary">Import class list</a>
-                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-secondary">Add subject</a>
+                    <a href="{{ route('faculty.courses.create') }}" class="btn btn-secondary">Add class list</a>
                 </div>
             </div>
         @else
@@ -201,10 +201,10 @@
             <span class="sr-only">Attendance records do not automatically drop students.</span>
             <span class="sr-only">{{ $selectedCourse->subject_code }}</span>
 
-            <details class="card group p-4" aria-label="Selected subject details">
+            <details class="card group p-4" aria-label="Selected class list details">
                 <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
                     <span class="min-w-0">
-                        <span class="block font-semibold text-sm text-gray-900 dark:text-gray-100">Subject details</span>
+                        <span class="block font-semibold text-sm text-gray-900 dark:text-gray-100">Class list details</span>
                         <span class="mt-0.5 block truncate text-xs text-gray-500 dark:text-gray-400">
                             {{ $selectedCourse->subject_code }} · Section {{ $selectedCourse->section }} · {{ $selectedCourse->course_name }}
                         </span>
@@ -215,7 +215,7 @@
                 </summary>
 
                 <div class="mt-4 space-y-3 border-t border-gray-200 pt-4 dark:border-gray-700">
-            <section class="space-y-3" aria-label="Selected subject schedule">
+            <section class="space-y-3" aria-label="Selected class list schedule">
                 <div class="card flex flex-wrap items-center justify-between gap-3 p-4">
                     <div>
                         <p class="font-semibold text-sm">{{ $selectedCourse->subject_code }} · Section {{ $selectedCourse->section }}</p>
@@ -228,11 +228,11 @@
                                 {{ $faculty->suppress_schedule_warnings ? 'Enable' : 'Disable' }} schedule warnings
                             </button>
                         </form>
-                        <a href="{{ route('faculty.subjects') }}" class="btn btn-secondary btn-sm">Change subject</a>
+                        <a href="{{ route('faculty.subjects') }}" class="btn btn-secondary btn-sm">Change class list</a>
                     </div>
                 </div>
 
-                {{-- Selected Subject Schedule Strip --}}
+                {{-- Selected Class List Schedule Strip --}}
                 @if ($selectedCourse->schedules->isNotEmpty())
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
                         <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -265,14 +265,14 @@
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125" />
                                 </svg>
-                                Edit subject
+                                Edit class list
                             </a>
                         </div>
                     </div>
                 @else
                     {{-- No schedules yet — still show edit button --}}
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 flex items-center justify-between gap-3 shadow-xs">
-                        <span class="text-xs text-gray-400 dark:text-gray-500 italic">No schedule set for this subject.</span>
+                        <span class="text-xs text-gray-400 dark:text-gray-500 italic">No schedule set for this class list.</span>
                         <div class="flex items-center gap-2">
                             <a href="{{ route('faculty.courses.schedules.create', $selectedCourse) }}"
                                class="btn btn-secondary btn-sm">
@@ -280,7 +280,7 @@
                             </a>
                             <a href="{{ route('faculty.courses.edit', $selectedCourse) }}"
                                class="btn btn-secondary btn-sm">
-                                Edit subject
+                                Edit class list
                             </a>
                         </div>
                     </div>
@@ -1168,7 +1168,7 @@
                                                                 </details>
                                                                 @else
                                                                     <p class="rounded-md bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="status">
-                                                                        The maximum of {{ $maximumDropCount }} drops is already recorded for this subject. No further drop can be submitted.
+                                                                        The maximum of {{ $maximumDropCount }} drops is already recorded for this class list. No further drop can be submitted.
                                                                     </p>
                                                                 @endif
                                                             </div>
@@ -1571,7 +1571,7 @@
                         <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible && !panelStudent().is_permanent_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the weekly threshold for this drop cycle. Faculty may still refer the case to OSA after confirming.</p>
                         <p x-show="panelStudent()?.drop_count >= standardDropLimit && panelStudent()?.can_drop_again" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">The next drop exceeds the standard limit of <span x-text="standardDropLimit"></span> and requires faculty discretion confirmation.</p>
                         <p x-show="panelStudent()?.drop_count >= osaOfficeNoticeFromDrop" x-cloak class="mb-2 text-xs text-blue-800 dark:text-blue-300">From the second drop onward, the student should visit the OSA office for face-to-face guidance.</p>
-                        <p x-show="panelStudent() && !panelStudent().can_drop_again" x-cloak class="mb-2 text-xs text-rose-700 dark:text-rose-300">The maximum of <span x-text="maximumDropCount"></span> drops is already recorded for this subject. No further drop can be submitted.</p>
+                        <p x-show="panelStudent() && !panelStudent().can_drop_again" x-cloak class="mb-2 text-xs text-rose-700 dark:text-rose-300">The maximum of <span x-text="maximumDropCount"></span> drops is already recorded for this class list. No further drop can be submitted.</p>
                         <p x-show="panelStudent()?.is_dropped" x-cloak class="mb-2 text-xs text-gray-600 dark:text-gray-300">This enrollment is already dropped. Its OSA and readmission status is shown above.</p>
                         <button type="button" @click="openDropForm()" :disabled="!panelStudent()?.can_record_attendance || !panelStudent()?.can_drop_again || studentPanelLoading || !!studentPanelError" class="min-h-11 w-full rounded-md bg-rose-700 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50">Drop student…</button>
                     </footer>
@@ -1598,7 +1598,7 @@
                         <p x-show="panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-rose-50 p-3 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">The 20% semester absence rule for a permanent drop has been reached.</p>
                         <p x-show="panelStudent()?.drop_count >= standardDropLimit" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This is drop number <span x-text="panelStudent()?.drop_count + 1"></span>. The usual limit is <span x-text="standardDropLimit"></span>; this additional drop is at faculty discretion.</p>
                         <p x-show="panelStudent()?.drop_count + 1 >= osaOfficeNoticeFromDrop" x-cloak class="rounded-md bg-blue-50 p-3 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">From the second drop onward, the student should visit the OSA office for face-to-face guidance. OSA handles those in-person steps.</p>
-                        <p>The student will be marked Dropped in <span class="font-semibold" x-text="courseSubjectCode || 'this subject'"></span>. The existing student readmission workflow determines when OSA reviews the case.</p>
+                        <p>The student will be marked Dropped in <span class="font-semibold" x-text="courseSubjectCode || 'this class list'"></span>. The existing student readmission workflow determines when OSA reviews the case.</p>
                     </div>
                     <p x-show="dropError" x-cloak class="mt-3 text-sm text-rose-700 dark:text-rose-300" role="alert" x-text="dropError"></p>
                     <div class="mt-6 flex justify-end gap-2">

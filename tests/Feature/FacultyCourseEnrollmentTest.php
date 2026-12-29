@@ -128,7 +128,7 @@ class FacultyCourseEnrollmentTest extends TestCase
 
         $response->assertRedirect(route('faculty.subjects'))
             ->assertSessionHasErrors([
-                'student_number' => 'This student already has an enrollment record for this subject.',
+                'student_number' => 'This student already has an enrollment record for this class list.',
             ]);
         $this->assertDatabaseCount('enrollments', 1);
     }
@@ -152,7 +152,7 @@ class FacultyCourseEnrollmentTest extends TestCase
 
         $response->assertRedirect(route('faculty.subjects'))
             ->assertSessionHasErrors([
-                'student_number' => 'This student already has an enrollment record for this subject.',
+                'student_number' => 'This student already has an enrollment record for this class list.',
             ]);
         $this->assertDatabaseHas('enrollments', [
             'student_id' => $student->student_id,

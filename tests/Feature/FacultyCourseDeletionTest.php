@@ -80,7 +80,7 @@ class FacultyCourseDeletionTest extends TestCase
             ->delete(route('faculty.courses.destroy', $course));
 
         $response->assertRedirect(route('faculty.subjects'));
-        $response->assertSessionHas('success', "Subject 'CS401' was deleted successfully.");
+        $response->assertSessionHas('success', "Class list 'CS401' was deleted successfully.");
 
         $this->assertModelMissing($course);
         $this->assertModelMissing($schedule1);
@@ -203,7 +203,7 @@ class FacultyCourseDeletionTest extends TestCase
         ]);
 
         $this->expectException(DomainException::class);
-        $this->expectExceptionMessage("Cannot delete subject 'CS301' because students are currently enrolled.");
+        $this->expectExceptionMessage("Cannot delete class list 'CS301' because students are currently enrolled.");
 
         $course->delete();
     }

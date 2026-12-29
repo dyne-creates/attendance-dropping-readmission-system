@@ -331,7 +331,7 @@ class FacultyAttendanceTest extends TestCase
         $response = $this->actingAs($this->facultyUser)->get(route('faculty.subjects'));
 
         $response->assertOk();
-        $response->assertSee('Subjects');
+        $response->assertSee('Class Lists');
         $response->assertSee('Introduction to Computing');
         $response->assertSee(route('faculty.dashboard', ['course_id' => $this->course->course_id]));
         $response->assertDontSee('Unassigned Biology');
@@ -637,7 +637,7 @@ class FacultyAttendanceTest extends TestCase
             ]);
 
         $response->assertRedirect(route('faculty.subjects'))
-            ->assertSessionHas('success', "Subject '{$this->course->subject_code}' updated successfully.");
+            ->assertSessionHas('success', "Class list '{$this->course->subject_code}' updated successfully.");
         $this->assertDatabaseHas('courses', [
             'course_id' => $this->course->course_id,
             'course_name' => 'Updated Computing',

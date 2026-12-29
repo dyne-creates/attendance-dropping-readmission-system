@@ -236,7 +236,7 @@ class OsaReportController extends Controller
         $records = $reportService->getReadmissionExtractionRecords($filters);
         $headers = [
             'Readmission ID', 'Attempt', 'Student ID', 'Student name', 'Program', 'Year level',
-            'Subject', 'Course', 'Section', 'Faculty', 'Drop date', 'Drop type', 'Absence hours at drop',
+            'Class list', 'Course', 'Section', 'Faculty', 'Drop date', 'Drop type', 'Absence hours at drop',
             'Faculty referral note', 'Request status', 'Outcome', 'Reason', 'Request details', 'OSA note',
             'Submitted', 'Processed', 'Processed by', 'Correction requested', 'Excused dates',
             'Excused hours deducted',

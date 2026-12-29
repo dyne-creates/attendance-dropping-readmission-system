@@ -11,7 +11,7 @@
             <div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">Faculty portal</p>
                 <h1 class="font-serif text-3xl font-normal text-gray-900 dark:text-gray-100 tracking-tight mt-0.5">
-                    Import subject class list
+                    Import class list
                 </h1>
             </div>
         </div>
@@ -35,8 +35,8 @@
             <section class="card p-5 sm:p-6 space-y-3">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Workbook requirements</h2>
                 <p class="text-sm text-gray-600 dark:text-gray-300">
-                    Upload the Blackboard subject class list in <span class="font-medium">.xlsx</span> format.
-                    The first worksheet must contain the subject details and schedule in its heading, plus student
+                    Upload the Blackboard class list in <span class="font-medium">.xlsx</span> format.
+                    The first worksheet must contain the class list details and schedule in its heading, plus student
                     number, name, program, year level, and email in the roster.
                 </p>
                 <p class="text-sm text-gray-600 dark:text-gray-300">

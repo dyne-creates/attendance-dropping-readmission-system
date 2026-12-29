@@ -778,7 +778,7 @@ class OsaStaffController extends Controller
             'Guardian relationship',
             'Guardian email',
             'Guardian contact number',
-            'Subject code',
+            'Class list code',
             'Course',
             'Section',
             'Status',

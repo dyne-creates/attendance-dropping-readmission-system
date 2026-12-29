@@ -427,7 +427,7 @@ class OsaReportService
             'data' => [$pending, $approvedOther, $excused, $unexcused, $rejectedOther],
         ];
 
-        // 5. Bar Chart: Accumulated Absence Hours by Subject Code
+        // 5. Bar Chart: Accumulated Absence Hours by Class List Code
         $absenceBase = $this->applyCommonFilters(
             DB::table('attendance_records')
                 ->join('enrollments', 'attendance_records.enrollment_id', '=', 'enrollments.enrollment_id')

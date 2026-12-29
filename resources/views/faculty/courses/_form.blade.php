@@ -4,9 +4,9 @@
 --}}
 <div class="space-y-6" x-data="courseForm(@js($course ? $course->schedules->toArray() : []))">
 
-    {{-- Subject Details --}}
-    <section class="card p-5 sm:p-6 space-y-5" aria-labelledby="subject-details-heading">
-        <h2 id="subject-details-heading" class="text-base font-semibold">Subject details</h2>
+    {{-- Class List Details --}}
+    <section class="card p-5 sm:p-6 space-y-5" aria-labelledby="class-list-details-heading">
+        <h2 id="class-list-details-heading" class="text-base font-semibold">Class list details</h2>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {{-- Course Name --}}
@@ -21,9 +21,9 @@
                 @enderror
             </div>
 
-            {{-- Subject Code --}}
+            {{-- Class List Code --}}
             <div>
-                <label for="subject_code" class="field-label">Subject code</label>
+                <label for="subject_code" class="field-label">Class list code</label>
                 <input id="subject_code" name="subject_code" type="text"
                        value="{{ old('subject_code', $course?->subject_code) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required maxlength="50"
@@ -90,7 +90,7 @@
         <div class="flex items-center justify-between gap-3">
             <div>
                 <h2 id="schedule-heading" class="text-base font-semibold">Schedule slots</h2>
-                <p class="muted text-xs mt-0.5">Add meeting days, times, and rooms for this subject.</p>
+                <p class="muted text-xs mt-0.5">Add meeting days, times, and rooms for this class list.</p>
             </div>
             <button type="button" @click="addSlot()"
                     class="btn btn-secondary btn-sm shrink-0">
@@ -165,7 +165,7 @@
     <div class="flex items-center justify-end gap-3">
         <a href="{{ route('faculty.subjects') }}"
            class="btn btn-secondary">Cancel</a>
-        <button type="submit" class="btn btn-primary">Save subject</button>
+        <button type="submit" class="btn btn-primary">Save class list</button>
     </div>
 </div>
 

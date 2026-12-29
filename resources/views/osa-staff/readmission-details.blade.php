@@ -84,7 +84,7 @@
 
                 <dl class="card-body grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
-                        <dt class="text-sm font-medium muted">Subject code</dt>
+                        <dt class="text-sm font-medium muted">Class list code</dt>
                         <dd class="mt-1 text-sm font-semibold">{{ $request->subject_code }}</dd>
                     </div>
 
