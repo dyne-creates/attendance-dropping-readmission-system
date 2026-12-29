@@ -315,16 +315,70 @@
                                    aria-label="Next week">
                                     Next week &rarr;
                                 </a>
-                                <form method="GET" action="{{ route('faculty.dashboard') }}" class="flex items-center gap-2">
-                                    <input type="hidden" name="course_id" value="{{ $selectedCourse->course_id }}">
-                                    <input type="hidden" name="tab" value="meeting">
-                                    <label for="weekly-schedule-date" class="text-xs font-medium text-gray-600 dark:text-gray-300">
+                                <details class="relative">
+                                    <summary class="btn btn-secondary btn-sm inline-flex cursor-pointer list-none items-center gap-2">
                                         Jump to date
-                                    </label>
-                                    <input id="weekly-schedule-date" type="date" name="date" value="{{ $selectedDate }}"
-                                           onchange="this.form.submit()"
-                                           class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm shadow-xs focus:border-indigo-500 focus:ring-indigo-500">
-                                </form>
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                                        </svg>
+                                    </summary>
+                                    <div role="dialog" aria-label="Choose a scheduled class date"
+                                         class="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
+                                        <div class="mb-3 flex items-center justify-between gap-3">
+                                            <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $previousCalendarDate, 'tab' => 'meeting']) }}"
+                                               class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                                               aria-label="Previous month">
+                                                <span aria-hidden="true">&larr;</span>
+                                            </a>
+                                            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                                {{ $calendarMonth->format('F Y') }}
+                                            </h4>
+                                            <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $nextCalendarDate, 'tab' => 'meeting']) }}"
+                                               class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                                               aria-label="Next month">
+                                                <span aria-hidden="true">&rarr;</span>
+                                            </a>
+                                        </div>
+
+                                        <div class="grid grid-cols-7 gap-y-1 text-center text-xs" role="group" aria-label="{{ $calendarMonth->format('F Y') }} calendar">
+                                            @foreach (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as $weekday)
+                                                <span class="py-2 font-semibold text-gray-500 dark:text-gray-400" aria-hidden="true">
+                                                    {{ $weekday }}
+                                                </span>
+                                            @endforeach
+
+                                            @foreach ($monthGridDates as $day)
+                                                @if ($day['is_scheduled'])
+                                                    <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $day['date'], 'tab' => 'meeting']) }}"
+                                                       aria-label="{{ $day['full_label'] }}"
+                                                       @if ($day['is_selected']) aria-current="date" @endif
+                                                       @class([
+                                                           'mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600',
+                                                           'bg-indigo-600 font-semibold text-white' => $day['is_selected'],
+                                                           'font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950' => ! $day['is_selected'] && $day['is_in_month'],
+                                                           'text-gray-400 hover:bg-gray-50 dark:text-gray-500 dark:hover:bg-gray-800' => ! $day['is_selected'] && ! $day['is_in_month'],
+                                                           'ring-1 ring-inset ring-indigo-400 dark:ring-indigo-500' => $day['is_today'] && ! $day['is_selected'],
+                                                       ])>
+                                                        {{ $day['label'] }}
+                                                    </a>
+                                                @else
+                                                    <span aria-disabled="true"
+                                                          aria-label="{{ $day['full_label'] }} — no scheduled class"
+                                                          @class([
+                                                              'mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm',
+                                                              'text-gray-300 dark:text-gray-700' => $day['is_in_month'],
+                                                              'text-gray-200 dark:text-gray-800' => ! $day['is_in_month'],
+                                                          ])>
+                                                        {{ $day['label'] }}
+                                                    </span>
+                                                @endif
+                                            @endforeach
+                                        </div>
+                                        <p class="mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400">
+                                            Only scheduled class days can be selected.
+                                        </p>
+                                    </div>
+                                </details>
                             </div>
                         </div>
 

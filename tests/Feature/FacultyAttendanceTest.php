@@ -417,7 +417,28 @@ class FacultyAttendanceTest extends TestCase
         $response->assertSee('Weekly schedule · CS 101')
             ->assertSee('Aug 11, 2025 – Aug 17, 2025')
             ->assertSee('Jump to date')
-            ->assertSee('name="date" value="2025-08-13"', false)
+            ->assertSee('August 2025')
+            ->assertDontSee('name="date" value="2025-08-13"', false)
+            ->assertSee(route('faculty.dashboard', [
+                'course_id' => $this->course->course_id,
+                'date' => '2025-08-13',
+                'tab' => 'meeting',
+            ]))
+            ->assertDontSee(route('faculty.dashboard', [
+                'course_id' => $this->course->course_id,
+                'date' => '2025-08-12',
+                'tab' => 'meeting',
+            ]), false)
+            ->assertSee(route('faculty.dashboard', [
+                'course_id' => $this->course->course_id,
+                'date' => '2025-07-02',
+                'tab' => 'meeting',
+            ]))
+            ->assertSee(route('faculty.dashboard', [
+                'course_id' => $this->course->course_id,
+                'date' => '2025-09-01',
+                'tab' => 'meeting',
+            ]))
             ->assertSee(route('faculty.dashboard', [
                 'course_id' => $this->course->course_id,
                 'date' => '2025-08-11',
