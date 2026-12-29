@@ -518,19 +518,19 @@
                     Swipe horizontally to view all attendance columns.
                 </p>
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-xs overflow-hidden">
-                    <div class="overflow-x-auto" role="region" aria-label="Attendance status table" tabindex="0">
+                    <div class="max-h-[72vh] overflow-auto" role="region" aria-label="Attendance status table" tabindex="0" data-attendance-scroll-region>
                         <table class="faculty-meeting-roster w-full border-collapse">
                             <thead>
                                 <tr class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-none">
                                     {{-- Column 1: Student --}}
-                                    <th scope="col" class="lg:sticky lg:left-0 lg:z-30 bg-slate-100 dark:bg-slate-900 py-4 px-6 text-left font-medium text-sm border-r border-gray-300 dark:border-gray-600 w-[38%] min-w-[14rem]">
+                                    <th scope="col" class="sticky top-0 z-30 bg-slate-100 dark:bg-slate-900 py-4 px-6 text-left font-medium text-sm border-r border-gray-300 dark:border-gray-600 w-[38%] min-w-[14rem] lg:left-0">
                                         Student
                                     </th>
 
                                     {{-- Column 2: Present (Click header to mark all) --}}
                                     <th scope="col"
                                         @class([
-                                            'py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
+                                            'sticky top-0 z-20 bg-white dark:bg-gray-800 py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
                                             'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' => $canCheckAttendance,
                                         ])
                                         @if ($canCheckAttendance)
@@ -543,7 +543,7 @@
                                     {{-- Column 3: Late (Click header to mark all) --}}
                                     <th scope="col"
                                         @class([
-                                            'py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
+                                            'sticky top-0 z-20 bg-white dark:bg-gray-800 py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
                                             'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' => $canCheckAttendance,
                                         ])
                                         @if ($canCheckAttendance)
@@ -556,7 +556,7 @@
                                     {{-- Column 4: Absent (Click header to mark all) --}}
                                     <th scope="col"
                                         @class([
-                                            'py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
+                                            'sticky top-0 z-20 bg-white dark:bg-gray-800 py-4 px-4 text-center font-medium text-sm border-r border-gray-200 dark:border-gray-700 w-[12%] min-w-[5.5rem] transition-colors group',
                                             'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' => $canCheckAttendance,
                                         ])
                                         @if ($canCheckAttendance)
@@ -569,7 +569,7 @@
                                     {{-- Column 5: Excused (Click header to mark all) --}}
                                     <th scope="col"
                                         @class([
-                                            'py-4 px-4 text-center font-medium text-sm w-[12%] min-w-[5.5rem] transition-colors group',
+                                            'sticky top-0 z-20 bg-white dark:bg-gray-800 py-4 px-4 text-center font-medium text-sm w-[12%] min-w-[5.5rem] transition-colors group',
                                             'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/40' => $canCheckAttendance,
                                         ])
                                         @if ($canCheckAttendance)
@@ -578,7 +578,7 @@
                                         title="{{ $canCheckAttendance ? 'Mark all as excused' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-slate-700 dark:group-hover:text-slate-300">Excused</span>
                                     </th>
-                                    <th scope="col" class="lg:sticky lg:right-0 lg:z-30 bg-slate-100 dark:bg-slate-900 py-4 px-3 text-center font-medium text-sm border-l border-gray-300 dark:border-gray-600 min-w-[6rem]">
+                                    <th scope="col" class="sticky top-0 z-30 bg-slate-100 dark:bg-slate-900 py-4 px-3 text-center font-medium text-sm border-l border-gray-300 dark:border-gray-600 min-w-[6rem] lg:right-0">
                                         Details
                                     </th>
                                 </tr>
@@ -815,7 +815,7 @@
                         Swipe horizontally to view all meeting dates and summary columns.
                     </p>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-xs overflow-hidden">
-                        <div class="overflow-x-auto max-h-[72vh]" role="region" aria-label="Attendance by meeting date" tabindex="0">
+                        <div class="overflow-auto max-h-[72vh]" role="region" aria-label="Attendance by meeting date" tabindex="0" data-attendance-scroll-region>
                             <table id="attendance-overall-grid" class="bb-grid-table border-collapse w-full">
                                 <thead>
                                     <tr class="border-b border-gray-300 bg-slate-200 shadow-xs dark:border-gray-600 dark:bg-slate-950">
@@ -1617,6 +1617,10 @@
     <script>
         function facultyDashboard(config) {
             return {
+                init() {
+                    this.restoreAttendanceScrollPosition();
+                },
+
                 showImportModal: config.importHasErrors,
                 meetingFilterOpen: false,
                 meetingSearch: '',
@@ -1659,6 +1663,57 @@
                     this.toast.timeout = setTimeout(() => {
                         this.toast.show = false;
                     }, 3000);
+                },
+
+                restoreAttendanceScrollPosition() {
+                    const storageKey = 'faculty-attendance-scroll-position';
+                    let savedState;
+
+                    try {
+                        const serializedState = sessionStorage.getItem(storageKey);
+                        if (!serializedState) {
+                            return;
+                        }
+
+                        sessionStorage.removeItem(storageKey);
+                        savedState = JSON.parse(serializedState);
+                    } catch (error) {
+                        console.error('Could not restore the attendance scroll position:', error);
+                        return;
+                    }
+
+                    if (!savedState || savedState.url !== window.location.href) {
+                        return;
+                    }
+
+                    requestAnimationFrame(() => {
+                        window.scrollTo(savedState.windowX, savedState.windowY);
+
+                        const scrollRegion = document.querySelector('[data-attendance-scroll-region]');
+                        if (scrollRegion) {
+                            scrollRegion.scrollLeft = savedState.regionScrollLeft;
+                            scrollRegion.scrollTop = savedState.regionScrollTop;
+                        }
+                    });
+                },
+
+                navigateAfterAttendanceUpdate(url) {
+                    const scrollRegion = document.querySelector('[data-attendance-scroll-region]');
+                    const scrollState = {
+                        url: url.toString(),
+                        windowX: window.scrollX,
+                        windowY: window.scrollY,
+                        regionScrollLeft: scrollRegion?.scrollLeft ?? 0,
+                        regionScrollTop: scrollRegion?.scrollTop ?? 0,
+                    };
+
+                    try {
+                        sessionStorage.setItem('faculty-attendance-scroll-position', JSON.stringify(scrollState));
+                    } catch (error) {
+                        console.error('Could not save the attendance scroll position:', error);
+                    }
+
+                    window.location.assign(url.toString());
                 },
 
                 // Blackboard Quick Cell Modal
@@ -2445,7 +2500,7 @@
                         } else {
                             url.searchParams.delete('schedule_id');
                         }
-                        window.location.assign(url.toString());
+                        this.navigateAfterAttendanceUpdate(url);
                     })
                     .catch(err => {
                         console.error('Mark all error:', err);
@@ -2514,7 +2569,7 @@
                         } else {
                             url.searchParams.delete('schedule_id');
                         }
-                        window.location.assign(url.toString());
+                        this.navigateAfterAttendanceUpdate(url);
                     })
                     .catch(error => {
                         this.closeMeetingMenu();
