@@ -152,6 +152,9 @@
              meetingHoursByKey: @js($meetingHoursByKey),
              meetingAttendanceEnabled: @js($canCheckAttendance),
              selectedDate: @js($selectedDate),
+             calendarMonth: @js($calendarMonth->format('Y-m')),
+             scheduledDays: @js($scheduledDays),
+             dashboardUrl: @js(route('faculty.dashboard')),
              selectedMeetingKey: @js($selectedDate.'|'.($selectedSchedule?->schedule_id ?? '')),
              activeTab: @js($activeTab),
              importHasErrors: @js($errors->has('file'))
@@ -325,54 +328,50 @@
                                     <div role="dialog" aria-label="Choose a scheduled class date"
                                          class="absolute right-0 z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-3 shadow-xl dark:border-gray-700 dark:bg-gray-900">
                                         <div class="mb-3 flex items-center justify-between gap-3">
-                                            <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $previousCalendarDate, 'tab' => 'meeting']) }}"
-                                               class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
-                                               aria-label="Previous month">
+                                             <button type="button" @click="changeScheduleCalendarMonth(-1)"
+                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                                                     aria-label="Previous month">
                                                 <span aria-hidden="true">&larr;</span>
-                                            </a>
-                                            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                                                {{ $calendarMonth->format('F Y') }}
+                                             </button>
+                                             <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100" x-text="scheduleCalendarLabel">
                                             </h4>
-                                            <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $nextCalendarDate, 'tab' => 'meeting']) }}"
-                                               class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
-                                               aria-label="Next month">
+                                             <button type="button" @click="changeScheduleCalendarMonth(1)"
+                                                     class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                                                     aria-label="Next month">
                                                 <span aria-hidden="true">&rarr;</span>
-                                            </a>
+                                             </button>
                                         </div>
 
-                                        <div class="grid grid-cols-7 gap-y-1 text-center text-xs" role="group" aria-label="{{ $calendarMonth->format('F Y') }} calendar">
+                                         <div class="grid grid-cols-7 gap-y-1 text-center text-xs" role="group" :aria-label="scheduleCalendarLabel + ' calendar'">
                                             @foreach (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as $weekday)
                                                 <span class="py-2 font-semibold text-gray-500 dark:text-gray-400" aria-hidden="true">
                                                     {{ $weekday }}
                                                 </span>
                                             @endforeach
 
-                                            @foreach ($monthGridDates as $day)
-                                                @if ($day['is_scheduled'])
-                                                    <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $day['date'], 'tab' => 'meeting']) }}"
-                                                       aria-label="{{ $day['full_label'] }}"
-                                                       @if ($day['is_selected']) aria-current="date" @endif
-                                                       @class([
-                                                           'mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600',
-                                                           'bg-indigo-600 font-semibold text-white' => $day['is_selected'],
-                                                           'font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950' => ! $day['is_selected'] && $day['is_in_month'],
-                                                           'text-gray-400 hover:bg-gray-50 dark:text-gray-500 dark:hover:bg-gray-800' => ! $day['is_selected'] && ! $day['is_in_month'],
-                                                           'ring-1 ring-inset ring-indigo-400 dark:ring-indigo-500' => $day['is_today'] && ! $day['is_selected'],
-                                                       ])>
-                                                        {{ $day['label'] }}
+                                             <template x-for="day in scheduleCalendarDays" :key="day.date">
+                                                 <a x-cloak x-show="day.isScheduled"
+                                                    :href="day.url"
+                                                    :aria-label="day.fullLabel"
+                                                    :aria-current="day.isSelected ? 'date' : null"
+                                                    @click.prevent="navigateAfterAttendanceUpdate(new URL($event.currentTarget.href, window.location.origin))"
+                                                    :class="{
+                                                        'bg-indigo-600 font-semibold text-white': day.isSelected,
+                                                        'font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950': !day.isSelected && day.isInMonth,
+                                                        'text-gray-400 hover:bg-gray-50 dark:text-gray-500 dark:hover:bg-gray-800': !day.isSelected && !day.isInMonth,
+                                                        'ring-1 ring-inset ring-indigo-400 dark:ring-indigo-500': day.isToday && !day.isSelected
+                                                    }"
+                                                    class="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+                                                    x-text="day.label">
                                                     </a>
-                                                @else
-                                                    <span aria-disabled="true"
-                                                          aria-label="{{ $day['full_label'] }} — no scheduled class"
-                                                          @class([
-                                                              'mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm',
-                                                              'text-gray-300 dark:text-gray-700' => $day['is_in_month'],
-                                                              'text-gray-200 dark:text-gray-800' => ! $day['is_in_month'],
-                                                          ])>
-                                                        {{ $day['label'] }}
-                                                    </span>
-                                                @endif
-                                            @endforeach
+                                                 <span x-cloak x-show="!day.isScheduled"
+                                                       aria-disabled="true"
+                                                       :aria-label="day.fullLabel + ' — no scheduled class'"
+                                                       :class="day.isInMonth ? 'text-gray-300 dark:text-gray-700' : 'text-gray-200 dark:text-gray-800'"
+                                                       class="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm"
+                                                       x-text="day.label">
+                                                 </span>
+                                             </template>
                                         </div>
                                         <p class="mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400">
                                             Only scheduled class days can be selected.
@@ -1718,6 +1717,10 @@
                 maximumDropCount: config.maximumDropCount,
                 osaOfficeNoticeFromDrop: config.osaOfficeNoticeFromDrop,
                 meetingAttendanceEnabled: config.meetingAttendanceEnabled,
+                calendarMonth: config.calendarMonth,
+                scheduledDays: config.scheduledDays || [],
+                selectedDate: config.selectedDate,
+                dashboardUrl: config.dashboardUrl,
                 studentPanelOpen: false,
                 studentPanelLoading: false,
                 studentPanelError: '',
@@ -1747,6 +1750,75 @@
                     this.toast.timeout = setTimeout(() => {
                         this.toast.show = false;
                     }, 3000);
+                },
+
+                get scheduleCalendarLabel() {
+                    const [year, month] = this.calendarMonth.split('-').map(Number);
+
+                    return new Date(year, month - 1, 1, 12).toLocaleDateString(undefined, {
+                        month: 'long',
+                        year: 'numeric',
+                    });
+                },
+
+                get scheduleCalendarDays() {
+                    const [year, month] = this.calendarMonth.split('-').map(Number);
+                    const firstWeekday = new Date(year, month - 1, 1).getDay();
+                    const daysInMonth = new Date(year, month, 0).getDate();
+                    const daysInGrid = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+                    const gridStart = new Date(year, month - 1, 1 - firstWeekday, 12);
+                    const today = new Date();
+                    const todayDate = [
+                        today.getFullYear(),
+                        String(today.getMonth() + 1).padStart(2, '0'),
+                        String(today.getDate()).padStart(2, '0'),
+                    ].join('-');
+                    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const dateFormatter = new Intl.DateTimeFormat(undefined, {
+                        weekday: 'long',
+                        month: 'long',
+                        day: 'numeric',
+                        year: 'numeric',
+                    });
+
+                    return Array.from({ length: daysInGrid }, (_, index) => {
+                        const date = new Date(
+                            gridStart.getFullYear(),
+                            gridStart.getMonth(),
+                            gridStart.getDate() + index,
+                            12,
+                        );
+                        const dateString = [
+                            date.getFullYear(),
+                            String(date.getMonth() + 1).padStart(2, '0'),
+                            String(date.getDate()).padStart(2, '0'),
+                        ].join('-');
+                        const url = new URL(this.dashboardUrl, window.location.origin);
+                        url.searchParams.set('course_id', String(config.courseId));
+                        url.searchParams.set('date', dateString);
+                        url.searchParams.set('tab', 'meeting');
+
+                        return {
+                            date: dateString,
+                            label: date.getDate(),
+                            fullLabel: dateFormatter.format(date),
+                            isInMonth: date.getMonth() === month - 1,
+                            isScheduled: this.scheduledDays.includes(weekdays[date.getDay()]),
+                            isSelected: dateString === this.selectedDate,
+                            isToday: dateString === todayDate,
+                            url: url.toString(),
+                        };
+                    });
+                },
+
+                changeScheduleCalendarMonth(monthOffset) {
+                    const [year, month] = this.calendarMonth.split('-').map(Number);
+                    const nextMonth = new Date(year, month - 1 + monthOffset, 1, 12);
+
+                    this.calendarMonth = [
+                        nextMonth.getFullYear(),
+                        String(nextMonth.getMonth() + 1).padStart(2, '0'),
+                    ].join('-');
                 },
 
                 restoreAttendanceScrollPosition() {

@@ -88,40 +88,6 @@ class FacultyController extends Controller
         $prevDate = $findAdjacentScheduledDate(-1);
         $nextDate = $findAdjacentScheduledDate(1);
         $calendarMonth = Carbon::parse($selectedDate)->startOfMonth();
-        $findFirstScheduledDateInMonth = static function (Carbon $month) use ($scheduledDays): string {
-            $monthStart = $month->copy()->startOfMonth();
-
-            if ($scheduledDays === []) {
-                return $monthStart->toDateString();
-            }
-
-            $monthEnd = $monthStart->copy()->endOfMonth();
-            for ($date = $monthStart->copy(); $date->lte($monthEnd); $date->addDay()) {
-                if (in_array($date->format('D'), $scheduledDays, true)) {
-                    return $date->toDateString();
-                }
-            }
-
-            return $monthStart->toDateString();
-        };
-        $previousCalendarDate = $findFirstScheduledDateInMonth($calendarMonth->copy()->subMonth());
-        $nextCalendarDate = $findFirstScheduledDateInMonth($calendarMonth->copy()->addMonth());
-        $calendarGridStart = $calendarMonth->copy()->startOfWeek(Carbon::SUNDAY);
-        $calendarGridEnd = $calendarMonth->copy()->endOfMonth()->endOfWeek(Carbon::SATURDAY);
-        $monthGridDates = collect(CarbonPeriod::create($calendarGridStart, $calendarGridEnd))
-            ->map(function (Carbon $date) use ($calendarMonth, $scheduledDays, $selectedDate): array {
-                $dateString = $date->toDateString();
-
-                return [
-                    'date' => $dateString,
-                    'label' => $date->format('j'),
-                    'full_label' => $date->format('l, F j, Y'),
-                    'is_in_month' => $date->format('Y-m') === $calendarMonth->format('Y-m'),
-                    'is_scheduled' => in_array($date->format('D'), $scheduledDays, true),
-                    'is_selected' => $dateString === $selectedDate,
-                    'is_today' => $date->isToday(),
-                ];
-            });
         $courseStats = [
             'total_students' => 0,
             'sessions_count' => 0,
@@ -505,9 +471,6 @@ class FacultyController extends Controller
             'nextWeekDate' => $nextWeekDate,
             'weeklySchedule' => $weeklySchedule,
             'calendarMonth' => $calendarMonth,
-            'previousCalendarDate' => $previousCalendarDate,
-            'nextCalendarDate' => $nextCalendarDate,
-            'monthGridDates' => $monthGridDates,
         ]);
     }
 
