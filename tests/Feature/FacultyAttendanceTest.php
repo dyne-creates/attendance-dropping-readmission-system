@@ -1307,7 +1307,7 @@ class FacultyAttendanceTest extends TestCase
         ]);
     }
 
-    public function test_zero_overall_score_does_not_replace_the_twenty_percent_semester_absence_threshold(): void
+    public function test_overall_percentage_tracks_absences_without_changing_the_semester_absence_threshold(): void
     {
         AttendanceRecord::create([
             'enrollment_id' => $this->enrollment->enrollment_id,
@@ -1321,7 +1321,8 @@ class FacultyAttendanceTest extends TestCase
         $response = $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]));
 
-        $response->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['is_drop_eligible'] === false
+        $response->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['overall_score'] === 86.11
+            && $rows->first()['is_drop_eligible'] === false
             && $rows->first()['absence_percentage'] === 2.78
             && $rows->first()['maximum_absence_hours'] === 10.8
             && $rows->first()['maximum_absence_percentage'] === 20.0);
@@ -1370,6 +1371,7 @@ class FacultyAttendanceTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('stats.absence_percentage', 20.37)
+            ->assertJsonPath('stats.overall_score', 0)
             ->assertJsonPath('stats.maximum_absence_hours', 10.8)
             ->assertJsonPath('stats.drop_cycle_absence_count', 8)
             ->assertJsonPath('stats.maximum_absence_percentage', 20)
@@ -1512,6 +1514,7 @@ class FacultyAttendanceTest extends TestCase
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
             ->assertViewHas('enrollmentRows', function ($rows): bool {
                 $this->assertSame(2.5, $rows->first()['absent_hours']);
+                $this->assertSame(86.11, $rows->first()['overall_score']);
                 $this->assertSame(1.0, $rows->first()['drop_cycle_absence_count']);
                 $this->assertFalse($rows->first()['is_drop_eligible']);
 
@@ -1532,6 +1535,7 @@ class FacultyAttendanceTest extends TestCase
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
             ->assertViewHas('enrollmentRows', function ($rows): bool {
                 $this->assertSame(12.5, $rows->first()['absent_hours']);
+                $this->assertSame(30.56, $rows->first()['overall_score']);
                 $this->assertSame(5.0, $rows->first()['drop_cycle_absence_count']);
                 $this->assertSame(0, $rows->first()['consecutive_absences']);
                 $this->assertTrue($rows->first()['is_drop_eligible']);
@@ -2161,40 +2165,14 @@ class FacultyAttendanceTest extends TestCase
         $this->assertEquals(1.0, $record->hours_absent);
     }
 
-    public function test_blackboard_overall_attendance_score_calculation(): void
+    public function test_overall_score_is_the_remaining_allowable_absence_percentage(): void
     {
         $service = app(AttendanceService::class);
 
-        // Case 1: All present -> 100
-        $records = collect([
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-        ]);
-        $this->assertEquals(100.0, $service->calculateOverallScore($records));
-
-        // Case 2: 6 present, 1 absent -> 6 / 7 = 85.71 (Matches row 3 in Blackboard Image 2!)
-        $records = collect([
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'absent']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-        ]);
-        $this->assertEquals(85.71, $service->calculateOverallScore($records));
-
-        // Case 3: 5 present, 1 late, 1 excused -> 5.5 / 6 = 91.67 (Excused is exempt!)
-        $records = collect([
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'late']),
-            new AttendanceRecord(['status' => 'excused']),
-            new AttendanceRecord(['status' => 'present']),
-            new AttendanceRecord(['status' => 'present']),
-        ]);
-        $this->assertEquals(91.67, $service->calculateOverallScore($records));
+        $this->assertSame(100.0, $service->calculateOverallScore($this->course, 0.0));
+        $this->assertSame(86.11, $service->calculateOverallScore($this->course, 1.5));
+        $this->assertSame(0.0, $service->calculateOverallScore($this->course, 10.8));
+        $this->assertSame(0.0, $service->calculateOverallScore($this->course, 12.0));
     }
 
     public function test_dashboard_displays_blackboard_overall_grid_and_pills(): void
@@ -2213,7 +2191,7 @@ class FacultyAttendanceTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Overall');
-        $response->assertSee('100 / 100');
+        $response->assertSee('100%');
         $response->assertSee('Present');
         $response->assertSee('bb-grid-table', false);
     }

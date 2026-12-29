@@ -50,6 +50,23 @@ class StudentAttendanceWarningTest extends TestCase
         $response->assertSee('ring-amber-500/60');
     }
 
+    public function test_dashboard_displays_remaining_absence_allowance_as_a_percentage(): void
+    {
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
+        AttendanceRecord::create([
+            'enrollment_id' => $enrollment->enrollment_id,
+            'recorded_by' => $faculty->faculty_id,
+            'session_date' => '2026-10-05',
+            'status' => 'absent',
+            'hours_absent' => 1.5,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('student.dashboard'));
+
+        $response->assertSee('86.11%')
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->overall_score === 86.11);
+    }
+
     public function test_three_consecutive_scheduled_absences_make_student_eligible_for_faculty_referral(): void
     {
         [$user, $faculty, $enrollment] = $this->createStudentEnrollment();

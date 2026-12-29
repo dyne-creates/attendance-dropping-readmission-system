@@ -197,7 +197,7 @@ class FacultyController extends Controller
                     : $recordsForSelectedDate->first(fn (AttendanceRecord $record): bool => $record->schedule_id === null)
                         ?? $recordsForSelectedDate->first();
 
-                $overallScore = $this->attendanceService->calculateOverallScore($enrollment->attendanceRecords);
+                $overallScore = $this->attendanceService->calculateOverallScore($course, $absentHours);
                 $latestOsaDecision = $enrollment->latestDroppingTransaction?->latestProcessedReadmissionRequest;
                 $osaStatus = match ($latestOsaDecision?->outcome) {
                     ReadmissionRequest::OUTCOME_EXCUSED => 'Excused',
@@ -1040,8 +1040,8 @@ class FacultyController extends Controller
         $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
         $dropCycleAbsenceCount = $this->attendanceService->calculateDropCycleAbsenceCount($enrollment);
         $consecutiveAbsences = $this->attendanceService->calculateConsecutiveAbsenceCount($enrollment);
-        $overallScore = $this->attendanceService->calculateOverallScore($enrollment->attendanceRecords);
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($course);
+        $overallScore = $this->attendanceService->calculateOverallScore($course, $absentHours);
         $isDropEligible = $this->attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
 
         if ($request->wantsJson()) {

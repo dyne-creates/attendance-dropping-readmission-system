@@ -28,7 +28,7 @@
             $gridRecords[$eId] = $row['records_by_date']->toArray();
             $score = $row['overall_score'];
             $pillClass = $score >= 90 ? 'bb-pill-green' : ($score >= 80 ? 'bb-pill-lime' : ($score >= 70 ? 'bb-pill-yellow' : 'bb-pill-red'));
-            $scoreText = ($score == 100) ? '100 / 100' : number_format($score, 2) . ' / 100';
+            $scoreText = ($score == 100) ? '100%' : number_format($score, 2) . '%';
 
             $studentScores[$eId] = [
                 'score' => $score,
@@ -887,7 +887,7 @@
                                             $isDropped = $row['status'] === 'dropped' && ! $row['can_record_attendance'];
                                             $overallScore = $row['overall_score'];
                                             $pillClass = $overallScore >= 90 ? 'bb-pill-green' : ($overallScore >= 80 ? 'bb-pill-lime' : ($overallScore >= 70 ? 'bb-pill-yellow' : 'bb-pill-red'));
-                                            $scoreText = ($overallScore == 100) ? '100 / 100' : number_format($overallScore, 2) . ' / 100';
+                                            $scoreText = ($overallScore == 100) ? '100%' : number_format($overallScore, 2) . '%';
                                         @endphp
 
                                         <tr data-student-number="{{ $student->student_number }}"
@@ -1067,7 +1067,7 @@
                                             <td class="py-3 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700">
                                                 <span id="overall-pill-{{ $enrollmentId }}"
                                                       class="bb-pill {{ $pillClass }}"
-                                                      title="Overall attendance score: {{ $overallScore }}%">
+                                                      title="Remaining allowable absence percentage: {{ $overallScore }}%">
                                                     {{ $scoreText }}
                                                 </span>
                                             </td>
@@ -1105,7 +1105,7 @@
                                                             <dd><span class="badge {{ $row['osa_status_class'] }}">{{ $row['osa_status'] }}</span></dd>
                                                             <dt class="text-gray-500 dark:text-gray-400">Drops</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['drop_count'] }} total, {{ $row['unexcused_drop_count'] }} unexcused</dd>
-                                                            <dt class="text-gray-500 dark:text-gray-400">Attendance score</dt>
+                                                            <dt class="text-gray-500 dark:text-gray-400">Remaining absence allowance</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ number_format($overallScore, 2) }}%</dd>
                                                             <dt class="text-gray-500 dark:text-gray-400">Absence-equivalent</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].absence_percentage).toFixed(2)">{{ number_format($row['absence_percentage'], 2) }}</span>% / {{ number_format($row['maximum_absence_percentage'], 2) }}% semester</dd>
@@ -2324,7 +2324,7 @@
                         ...this.studentScores[enrollmentId],
                         score: stats.overall_score,
                         pill_class: this.getPillClass(stats.overall_score),
-                        score_text: stats.overall_score == 100 ? '100 / 100' : parseFloat(stats.overall_score).toFixed(2) + ' / 100',
+                        score_text: stats.overall_score == 100 ? '100%' : parseFloat(stats.overall_score).toFixed(2) + '%',
                         absent_hours: stats.absent_hours,
                         drop_cycle_absence_hours: stats.drop_cycle_absence_hours,
                         drop_cycle_absence_count: stats.drop_cycle_absence_count,
@@ -2365,6 +2365,7 @@
                     const scoreEl = document.getElementById(`overall-pill-${enrollmentId}`);
                     if (scoreEl) {
                         scoreEl.className = `bb-pill ${this.studentScores[enrollmentId].pill_class}`;
+                        scoreEl.title = `Remaining allowable absence percentage: ${this.studentScores[enrollmentId].score}%`;
                         scoreEl.textContent = this.studentScores[enrollmentId].score_text;
                     }
                 },

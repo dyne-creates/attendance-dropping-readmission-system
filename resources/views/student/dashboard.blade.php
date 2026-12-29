@@ -45,7 +45,7 @@
                             $days = $enrollment->attendanceRecords->sortBy('session_date')->values();
                             $score = $enrollment->overall_score ?? 100.0;
                             $pillClass = $score >= 90 ? 'bb-pill-green' : ($score >= 80 ? 'bb-pill-lime' : ($score >= 70 ? 'bb-pill-yellow' : 'bb-pill-red'));
-                            $scoreText = ($score == 100) ? '100 / 100' : number_format($score, 2) . ' / 100';
+                            $scoreText = ($score == 100) ? '100%' : number_format($score, 2) . '%';
                             $latestDropReason = match ($enrollment->latest_drop?->drop_type) {
                                 \App\Models\DroppingTransaction::TYPE_PERMANENT => 'Absence hours reached the permanent-drop threshold.',
                                 \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The faculty member referred the case to OSA.',
@@ -74,7 +74,7 @@
                                         <div class="flex flex-wrap items-center gap-2">
                                             <h3 class="font-semibold">{{ $enrollment->course->course_name }}</h3>
 
-                                            <span class="bb-pill {{ $pillClass }}">{{ $scoreText }}</span>
+                                            <span class="bb-pill {{ $pillClass }}" title="Remaining allowable absence percentage">{{ $scoreText }}</span>
 
                                             @if ($enrollment->status === 'dropped')
                                                 <span class="badge badge-neutral">Dropped</span>

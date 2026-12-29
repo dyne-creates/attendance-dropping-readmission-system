@@ -72,11 +72,6 @@ class StudentController extends Controller
             $enrollment->setAttribute('drop_count', $drops->count());
             $enrollment->setAttribute('drop_history', $drops);
             $enrollment->setAttribute('latest_drop', $latestDrop);
-            $enrollment->setAttribute(
-                'overall_score',
-                $attendanceService->calculateOverallScore($enrollment->attendanceRecords)
-            );
-
             $absenceHours = $attendanceService->calculateAbsenceHours(
                 $enrollment->course,
                 $enrollment->attendanceRecords->whereIn('status', ['absent', 'late']),
@@ -85,6 +80,10 @@ class StudentController extends Controller
             $dropCycleAbsenceCount = $attendanceService->calculateDropCycleAbsenceCount($enrollment);
             $consecutiveAbsences = $attendanceService->calculateConsecutiveAbsenceCount($enrollment);
             $maximumAbsenceHours = $attendanceService->maximumAllowableAbsenceHours($enrollment->course);
+            $enrollment->setAttribute(
+                'overall_score',
+                $attendanceService->calculateOverallScore($enrollment->course, $absenceHours)
+            );
             $accumulatedDropThresholdAbsences = AttendanceService::ACCUMULATED_DROP_THRESHOLD_ABSENCES;
             $consecutiveDropThresholdAbsences = AttendanceService::CONSECUTIVE_DROP_THRESHOLD_ABSENCES;
             $isDropEligible = $attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
