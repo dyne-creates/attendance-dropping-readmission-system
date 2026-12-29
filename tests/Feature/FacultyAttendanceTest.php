@@ -382,7 +382,27 @@ class FacultyAttendanceTest extends TestCase
         ]));
 
         $response->assertSee('No class is scheduled for the selected date.')
-            ->assertDontSee('@click="openCellModal', false);
+            ->assertDontSee('@click="openCellModal', false)
+            ->assertSee('lg:right-[11rem]', false)
+            ->assertSee('lg:sticky lg:right-[11rem]', false);
+    }
+
+    public function test_meeting_navigation_skips_unscheduled_days_and_disables_their_weekday_links(): void
+    {
+        $response = $this->actingAs($this->facultyUser)->get(route('faculty.dashboard', [
+            'course_id' => $this->course->course_id,
+            'date' => '2025-08-11',
+        ]));
+
+        $response->assertViewHas('prevDate', '2025-08-06')
+            ->assertViewHas('nextDate', '2025-08-13')
+            ->assertSee('aria-disabled="true"', false)
+            ->assertSee('Tuesday, August 12, 2025 — no scheduled class')
+            ->assertDontSee(route('faculty.dashboard', [
+                'course_id' => $this->course->course_id,
+                'date' => '2025-08-12',
+                'tab' => 'meeting',
+            ]), false);
     }
 
     public function test_faculty_can_browse_the_weekly_subject_schedule_and_jump_to_a_date(): void

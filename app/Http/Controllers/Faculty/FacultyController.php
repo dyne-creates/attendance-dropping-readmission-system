@@ -62,14 +62,31 @@ class FacultyController extends Controller
         if ($activeTab === 'check') {
             $activeTab = 'meeting';
         }
-        $prevDate = Carbon::parse($selectedDate)->subDay()->toDateString();
-        $nextDate = Carbon::parse($selectedDate)->addDay()->toDateString();
 
         $enrollmentRows = collect();
         $isOnSchedule = true;
         $canCheckAttendance = false;
         $scheduleDay = Carbon::parse($selectedDate)->format('D');
-        $scheduledDays = [];
+        $scheduledDays = $course?->schedules->pluck('day_of_week')->unique()->values()->all() ?? [];
+        $findAdjacentScheduledDate = static function (int $direction) use ($selectedDate, $scheduledDays): string {
+            $date = Carbon::parse($selectedDate);
+
+            if ($scheduledDays === []) {
+                return $date->addDays($direction)->toDateString();
+            }
+
+            for ($dayOffset = 1; $dayOffset <= 7; $dayOffset++) {
+                $candidateDate = $date->copy()->addDays($dayOffset * $direction);
+
+                if (in_array($candidateDate->format('D'), $scheduledDays, true)) {
+                    return $candidateDate->toDateString();
+                }
+            }
+
+            return $date->addDays($direction)->toDateString();
+        };
+        $prevDate = $findAdjacentScheduledDate(-1);
+        $nextDate = $findAdjacentScheduledDate(1);
         $courseStats = [
             'total_students' => 0,
             'sessions_count' => 0,
@@ -120,11 +137,11 @@ class FacultyController extends Controller
                         'date_label' => $date->format('j'),
                         'is_selected' => $dateString === $selectedDate,
                         'is_today' => $date->isToday(),
+                        'is_scheduled' => $slots->isNotEmpty(),
                         'slots' => $slots,
                     ];
                 });
 
-            $scheduledDays = $course->schedules->pluck('day_of_week')->toArray();
             $isOnSchedule = $this->attendanceService->isDateOnSchedule($course, $selectedDate);
 
             // Find all schedule slots that fall on the selected day of week

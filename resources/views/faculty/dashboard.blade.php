@@ -332,24 +332,36 @@
                             @foreach ($weeklySchedule as $day)
                                 <div @class([
                                     'min-h-32 rounded-lg border p-3',
-                                    'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30' => $day['is_selected'],
-                                    'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800' => ! $day['is_selected'],
+                                    'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30' => $day['is_scheduled'] && $day['is_selected'],
+                                    'border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800' => $day['is_scheduled'] && ! $day['is_selected'],
+                                    'border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-900/50' => ! $day['is_scheduled'],
                                 ])>
-                                    <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $day['date'], 'tab' => 'meeting']) }}"
-                                       @class([
-                                           'flex items-baseline justify-between gap-2 rounded font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500',
-                                           'text-indigo-700 dark:text-indigo-300' => $day['is_selected'],
-                                           'text-gray-800 dark:text-gray-100 hover:text-indigo-700 dark:hover:text-indigo-300' => ! $day['is_selected'],
-                                       ])
-                                       @if ($day['is_selected']) aria-current="date" @endif>
-                                        <span>{{ $day['day_name'] }}</span>
-                                        <span @class([
-                                            'inline-flex h-7 w-7 items-center justify-center rounded-full',
-                                            'bg-indigo-600 text-white' => $day['is_today'],
-                                            'bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200' => $day['is_selected'] && ! $day['is_today'],
-                                            'text-gray-500 dark:text-gray-400' => ! $day['is_selected'] && ! $day['is_today'],
-                                        ])>{{ $day['date_label'] }}</span>
-                                    </a>
+                                    @if ($day['is_scheduled'])
+                                        <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $day['date'], 'tab' => 'meeting']) }}"
+                                           @class([
+                                               'flex items-baseline justify-between gap-2 rounded font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500',
+                                               'text-indigo-700 dark:text-indigo-300' => $day['is_selected'],
+                                               'text-gray-800 dark:text-gray-100 hover:text-indigo-700 dark:hover:text-indigo-300' => ! $day['is_selected'],
+                                           ])
+                                           @if ($day['is_selected']) aria-current="date" @endif>
+                                            <span>{{ $day['day_name'] }}</span>
+                                            <span @class([
+                                                'inline-flex h-7 w-7 items-center justify-center rounded-full',
+                                                'bg-indigo-600 text-white' => $day['is_today'],
+                                                'bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200' => $day['is_selected'] && ! $day['is_today'],
+                                                'text-gray-500 dark:text-gray-400' => ! $day['is_selected'] && ! $day['is_today'],
+                                            ])>{{ $day['date_label'] }}</span>
+                                        </a>
+                                    @else
+                                        <div aria-disabled="true"
+                                             aria-label="{{ $day['day_name'] }}, {{ \Carbon\Carbon::parse($day['date'])->format('F j, Y') }} — no scheduled class"
+                                             class="flex items-baseline justify-between gap-2 rounded font-semibold text-sm text-gray-400 dark:text-gray-600">
+                                            <span>{{ $day['day_name'] }}</span>
+                                            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-400 dark:text-gray-600">
+                                                {{ $day['date_label'] }}
+                                            </span>
+                                        </div>
+                                    @endif
 
                                     <div class="mt-3 flex flex-col gap-2">
                                         @forelse ($day['slots'] as $slot)
@@ -836,20 +848,22 @@
                                             <th scope="col"
                                                 @class([
                                                     'sticky top-0 z-20 py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 min-w-[6rem] transition-colors',
-                                                    'bb-header-active' => $d['is_selected'],
-                                                    'bg-white dark:bg-gray-800 font-medium text-gray-700 dark:text-gray-300' => ! $d['is_selected']
+                                                    'bb-header-active' => $d['is_selected'] && $d['can_record_attendance'],
+                                                    'bg-white dark:bg-gray-800 font-medium text-gray-700 dark:text-gray-300' => ! $d['is_selected'] && $d['can_record_attendance'],
+                                                    'bg-gray-100 dark:bg-gray-900 font-medium text-gray-400 dark:text-gray-600' => ! $d['can_record_attendance'],
                                                 ])
-                                                title="{{ $d['full_label'] }} — Select to switch meeting"
+                                                title="{{ $d['full_label'] }} — {{ $d['can_record_attendance'] ? 'Select to switch meeting' : 'No scheduled class' }}"
                                                     @if ($d['can_record_attendance'])
                                                         @contextmenu.prevent="openMeetingMenu($event, @js($d['column_key']))"
                                                     @endif>
-                                                <a href="{{ route('faculty.dashboard', [
-                                                        'course_id' => $selectedCourse->course_id,
-                                                        'date' => $d['date'],
-                                                        'tab' => 'meeting',
-                                                        'schedule_id' => $d['schedule_id'],
-                                                    ]) }}"
-                                                       class="block font-medium hover:underline text-xs">
+                                                @if ($d['can_record_attendance'])
+                                                    <a href="{{ route('faculty.dashboard', [
+                                                            'course_id' => $selectedCourse->course_id,
+                                                            'date' => $d['date'],
+                                                            'tab' => 'meeting',
+                                                            'schedule_id' => $d['schedule_id'],
+                                                        ]) }}"
+                                                           class="block font-medium hover:underline text-xs">
                                                         {{ $d['header_label'] }}
                                                         @if ($d['schedule_label'])
                                                             <span class="block mt-1 text-[10px] font-normal text-gray-500 dark:text-gray-400">
@@ -857,6 +871,16 @@
                                                             </span>
                                                         @endif
                                                     </a>
+                                                @else
+                                                    <span aria-disabled="true" class="block text-xs">
+                                                        {{ $d['header_label'] }}
+                                                        @if ($d['schedule_label'])
+                                                            <span class="block mt-1 text-[10px] font-normal">
+                                                                {{ $d['schedule_label'] }}
+                                                            </span>
+                                                        @endif
+                                                    </span>
+                                                @endif
                                             </th>
                                         @empty
                                             <th scope="col" class="sticky top-0 z-20 bg-slate-200 py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 dark:bg-slate-950 min-w-[6rem]">
@@ -866,7 +890,7 @@
 
                                         {{-- Summary Columns at the end --}}
                                         <th scope="col"
-                                            class="sticky top-0 z-20 bg-slate-200 py-3.5 px-4 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-200 dark:border-gray-700 dark:bg-slate-950 min-w-[7.5rem]">
+                                            class="sticky top-0 z-30 bg-slate-200 py-3.5 px-4 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-200 dark:border-gray-700 dark:bg-slate-950 min-w-[7.5rem] lg:right-[11rem]">
                                             Overall
                                         </th>
                                         <th scope="col"
@@ -1064,7 +1088,7 @@
                                             @endforeach
 
                                             {{-- Overall and drops summary columns at the end --}}
-                                            <td class="py-3 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700">
+                                            <td class="lg:sticky lg:right-[11rem] lg:z-10 bg-white dark:bg-gray-800 py-3 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700">
                                                 <span id="overall-pill-{{ $enrollmentId }}"
                                                       class="bb-pill {{ $pillClass }}"
                                                       title="Remaining allowable absence percentage: {{ $overallScore }}%">
@@ -1234,7 +1258,7 @@
                         </div>
 
                         <div class="px-6 py-3 bg-gray-50/80 dark:bg-gray-800/80 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <p>Select cells on scheduled class dates to update marks. Overall score recalculates using Blackboard attendance weights.</p>
+                            <p>Select cells on scheduled class dates to update marks. Overall shows the remaining allowable absence percentage.</p>
                             <span class="font-medium">{{ $enrollmentRows->count() }} students enrolled</span>
                         </div>
                     </div>
