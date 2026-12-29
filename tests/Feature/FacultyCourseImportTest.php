@@ -82,6 +82,96 @@ class FacultyCourseImportTest extends TestCase
         }
     }
 
+    public function test_import_uses_weeks_per_semester_from_the_class_list_header(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $workbookPath = $this->createClassListWorkbook([
+            ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+        ], weeksPerSemester: 20);
+
+        try {
+            $this->actingAs($facultyUser)
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.subjects'))
+                ->assertSessionHas('success', 'Imported AGLDEV1 with 1 student.');
+
+            $this->assertSame(20, Course::where('subject_code', 'AGLDEV1')->firstOrFail()->weeks_per_semester);
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
+    }
+
+    public function test_import_rejects_a_weekly_hours_total_that_conflicts_with_the_schedule(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $workbookPath = $this->createClassListWorkbook([
+            ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+        ], hoursPerWeek: 6);
+
+        try {
+            $this->actingAs($facultyUser)
+                ->from(route('faculty.courses.import'))
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.courses.import'))
+                ->assertSessionHasErrors('files.0');
+
+            $this->assertDatabaseCount('courses', 0);
+            $this->assertDatabaseCount('students', 0);
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
+    }
+
+    public function test_import_rejects_a_semester_total_that_conflicts_with_hours_and_weeks(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $workbookPath = $this->createClassListWorkbook([
+            ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+        ], weeksPerSemester: 20, totalSemesterHours: 95);
+
+        try {
+            $this->actingAs($facultyUser)
+                ->from(route('faculty.courses.import'))
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.courses.import'))
+                ->assertSessionHasErrors('files.0');
+
+            $this->assertDatabaseCount('courses', 0);
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
+    }
+
     public function test_import_fills_missing_details_for_existing_students_and_can_repair_an_already_imported_roster(): void
     {
         $facultyUser = $this->createFaculty();
@@ -97,7 +187,7 @@ class FacultyCourseImportTest extends TestCase
         ]);
         $workbookPath = $this->createClassListWorkbook([
             ['20254632', 'HINNONG, DWAYNE', 'BSIT-NC', 'Second Year', '20254632@s.ubaguio.edu'],
-        ]);
+        ], legacyHeader: true);
 
         try {
             $this->actingAs($facultyUser)
@@ -359,6 +449,10 @@ class FacultyCourseImportTest extends TestCase
         string $courseName = 'AGILE DEVELOPMENT',
         string $section = 'IDB1-SD',
         string $schedule = 'Schedule: M 2:00 PM-5:00 PM (F111), F 2:00 PM-4:00 PM (VC 01)',
+        int $weeksPerSemester = 18,
+        int $hoursPerWeek = 5,
+        bool $legacyHeader = false,
+        ?int $totalSemesterHours = null,
     ): string {
         $path = tempnam(sys_get_temp_dir(), 'class-list-');
         $archive = new \ZipArchive;
@@ -368,13 +462,30 @@ class FacultyCourseImportTest extends TestCase
         $archive->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="ClassList" sheetId="1" r:id="rId1"/></sheets></workbook>');
         $archive->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
 
-        $rows = [
-            '<row r="5">'.$this->inlineCell('B5', 'SUBJECT CLASS LISTSCHOOL OF INFORMATION TECHNOLOGYFirst Semester, 2026 - 2027Section : 2 - '.$section.'Subject: '.$subjectCode.' ('.$courseName.')'.$schedule.'Total:8').'</row>',
-            '<row r="6">'.$this->inlineCell('B6', 'MALES').$this->inlineCell('D6', 'STUDENT NAME').$this->inlineCell('G6', 'COURSE/PROGRAM').$this->inlineCell('J6', 'LEVEL').$this->inlineCell('K6', 'EMAIL ADDRESS').'</row>',
-        ];
+        if ($legacyHeader) {
+            $rows = [
+                '<row r="5">'.$this->inlineCell('B5', 'SUBJECT CLASS LISTSCHOOL OF INFORMATION TECHNOLOGYFirst Semester, 2026 - 2027Section : 2 - '.$section.'Subject: '.$subjectCode.' ('.$courseName.')'.$schedule.'Total:'.count($students)).'</row>',
+                '<row r="6">'.$this->inlineCell('B6', 'MALES').$this->inlineCell('D6', 'STUDENT NAME').$this->inlineCell('G6', 'COURSE/PROGRAM').$this->inlineCell('J6', 'LEVEL').$this->inlineCell('K6', 'EMAIL ADDRESS').'</row>',
+            ];
+            $firstStudentRow = 7;
+        } else {
+            $rows = [
+                '<row r="1">'.$this->inlineCell('B1', 'SUBJECT CLASS LIST').'</row>',
+                '<row r="2">'.$this->inlineCell('B2', 'SCHOOL OF INFORMATION TECHNOLOGY').'</row>',
+                '<row r="3">'.$this->inlineCell('B3', 'First Semester, 2026 - 2027').'</row>',
+                '<row r="4">'.$this->inlineCell('B4', 'Section : 2 - '.$section).'</row>',
+                '<row r="5">'.$this->inlineCell('B5', 'Subject: '.$subjectCode.' ('.$courseName.')').'</row>',
+                '<row r="6">'.$this->inlineCell('B6', $schedule).'</row>',
+                '<row r="7">'.$this->inlineCell('B7', 'Hours/Week: '.$hoursPerWeek.' (Mon: 3 hrs, Fri: 2 hrs)').'</row>',
+                '<row r="8">'.$this->inlineCell('B8', 'Weeks/Sem: '.$weeksPerSemester.' (Total: '.($totalSemesterHours ?? ($hoursPerWeek * $weeksPerSemester)).' hrs)').'</row>',
+                '<row r="9">'.$this->inlineCell('B9', 'Total: '.count($students).' (Male: 1 | Female: 1)').'</row>',
+                '<row r="10">'.$this->inlineCell('B10', 'MALES').$this->inlineCell('D10', 'STUDENT NAME').$this->inlineCell('G10', 'COURSE/PROGRAM').$this->inlineCell('J10', 'LEVEL').$this->inlineCell('K10', 'EMAIL ADDRESS').'</row>',
+            ];
+            $firstStudentRow = 11;
+        }
 
         foreach ($students as $index => $student) {
-            $rowNumber = $index + 7;
+            $rowNumber = $index + $firstStudentRow;
             $rows[] = '<row r="'.$rowNumber.'">'
                 .$this->inlineCell('C'.$rowNumber, $student[0])
                 .$this->inlineCell('D'.$rowNumber, $student[1])

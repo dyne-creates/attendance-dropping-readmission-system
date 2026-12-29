@@ -27,32 +27,78 @@ class SubjectClassListImportService
     public function parse(UploadedFile $file): array
     {
         $worksheetRows = XlsxWorkbookReader::firstWorksheetRows($file->getRealPath());
-        $metadata = $worksheetRows[5][1] ?? '';
+        $studentHeaderRow = $this->findStudentHeaderRow($worksheetRows);
 
+        if ($studentHeaderRow === null) {
+            throw new InvalidArgumentException('The workbook must include a student roster header such as “STUDENT NAME”.');
+        }
+
+        $metadata = $this->headerText($worksheetRows, $studentHeaderRow);
         if ($metadata === '') {
-            throw new InvalidArgumentException('The workbook does not contain the expected class list header in cell B5.');
+            throw new InvalidArgumentException('The workbook does not contain the expected class list header.');
         }
 
         $course = $this->parseCourse($metadata);
         $schedule = $this->parseSchedule($metadata);
-        $students = $this->parseStudents($worksheetRows);
-        $hoursPerWeek = array_sum(array_map(
+        $scheduledHoursPerWeek = array_sum(array_map(
             fn (array $slot): int => $this->durationInHours($slot['start_time'], $slot['end_time']),
             $schedule,
         ));
 
-        if ($hoursPerWeek < 1 || $hoursPerWeek > 40) {
+        if ($scheduledHoursPerWeek < 1 || $scheduledHoursPerWeek > 40) {
             throw new InvalidArgumentException('The schedule must total between 1 and 40 whole hours per week.');
         }
+
+        $hoursPerWeek = $this->hoursPerWeek($metadata, $scheduledHoursPerWeek);
+        $weeksPerSemester = $this->weeksPerSemester($metadata, $hoursPerWeek);
+        $students = $this->parseStudents($worksheetRows, $studentHeaderRow);
 
         return [
             ...$course,
             'department' => $this->parseDepartment($metadata),
             'hours_per_week' => $hoursPerWeek,
-            'weeks_per_semester' => Course::DEFAULT_WEEKS_PER_SEMESTER,
+            'weeks_per_semester' => $weeksPerSemester,
             'schedules' => $schedule,
             'students' => $students,
         ];
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $worksheetRows
+     */
+    private function findStudentHeaderRow(array $worksheetRows): ?int
+    {
+        foreach ($worksheetRows as $rowNumber => $row) {
+            $rowText = mb_strtolower(implode(' ', $row));
+
+            if (preg_match('/\bstudent\s+(?:name|id|number|no\.?)\b/u', $rowText)) {
+                return $rowNumber;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $worksheetRows
+     */
+    private function headerText(array $worksheetRows, int $studentHeaderRow): string
+    {
+        $headerCells = [];
+
+        foreach ($worksheetRows as $rowNumber => $row) {
+            if ($rowNumber >= $studentHeaderRow) {
+                break;
+            }
+
+            foreach ($row as $cell) {
+                if (trim($cell) !== '') {
+                    $headerCells[] = trim($cell);
+                }
+            }
+        }
+
+        return preg_replace('/\s+/u', ' ', trim(implode(' ', $headerCells))) ?? '';
     }
 
     /**
@@ -115,6 +161,46 @@ class SubjectClassListImportService
             fn (array $match): string => mb_strtolower($match[0]),
             $department,
         ) ?? $department;
+    }
+
+    private function hoursPerWeek(string $metadata, int $scheduledHoursPerWeek): int
+    {
+        if (! preg_match('/Hours\s*\/\s*Week\s*:\s*(\d+(?:\.\d+)?)/i', $metadata, $hoursMatch)) {
+            return $scheduledHoursPerWeek;
+        }
+
+        if ((float) $hoursMatch[1] !== (float) $scheduledHoursPerWeek) {
+            throw new InvalidArgumentException('The Hours/Week total does not match the hours calculated from the schedule.');
+        }
+
+        return $scheduledHoursPerWeek;
+    }
+
+    private function weeksPerSemester(string $metadata, int $hoursPerWeek): int
+    {
+        $weeksLabelExists = preg_match('/Weeks\s*\/\s*Sem\s*:/i', $metadata) === 1;
+        if (! preg_match(
+            '/Weeks\s*\/\s*Sem\s*:\s*(\d+)(?:\s*\(\s*Total\s*:\s*(\d+(?:\.\d+)?)\s*hrs?\s*\))?/i',
+            $metadata,
+            $weeksMatch,
+        )) {
+            if ($weeksLabelExists) {
+                throw new InvalidArgumentException('The Weeks/Sem value in the workbook header is invalid.');
+            }
+
+            return Course::DEFAULT_WEEKS_PER_SEMESTER;
+        }
+
+        $weeksPerSemester = (int) $weeksMatch[1];
+        if ($weeksPerSemester < 1 || $weeksPerSemester > 52) {
+            throw new InvalidArgumentException('Weeks/Sem must be between 1 and 52.');
+        }
+
+        if (($weeksMatch[2] ?? '') !== '' && (float) $weeksMatch[2] !== (float) ($hoursPerWeek * $weeksPerSemester)) {
+            throw new InvalidArgumentException('The total semester hours do not match Hours/Week multiplied by Weeks/Sem.');
+        }
+
+        return $weeksPerSemester;
     }
 
     /**
@@ -191,14 +277,14 @@ class SubjectClassListImportService
      * @param  array<int, array<int, string>>  $worksheetRows
      * @return array<int, array{student_number: string, first_name: string, last_name: string, program: string, year_level: int, email: string, row: int}>
      */
-    private function parseStudents(array $worksheetRows): array
+    private function parseStudents(array $worksheetRows, int $studentHeaderRow): array
     {
         $students = [];
         $studentNumbers = [];
         $emails = [];
 
         foreach ($worksheetRows as $rowNumber => $row) {
-            if ($rowNumber < 7) {
+            if ($rowNumber <= $studentHeaderRow) {
                 continue;
             }
 
