@@ -514,13 +514,16 @@
                 </div>
 
                 {{-- The Blackboard Ultra Meeting Grid Table --}}
+                <p class="text-xs text-gray-500 dark:text-gray-400 lg:hidden">
+                    Swipe horizontally to view all attendance columns.
+                </p>
                 <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-xs overflow-hidden">
-                    <div class="overflow-x-auto">
+                    <div class="overflow-x-auto" role="region" aria-label="Attendance status table" tabindex="0">
                         <table class="faculty-meeting-roster w-full border-collapse">
                             <thead>
                                 <tr class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 select-none">
                                     {{-- Column 1: Student --}}
-                                    <th scope="col" class="sticky left-0 z-30 bg-slate-100 dark:bg-slate-900 py-4 px-6 text-left font-medium text-sm border-r border-gray-300 dark:border-gray-600 w-[38%] min-w-[14rem]">
+                                    <th scope="col" class="lg:sticky lg:left-0 lg:z-30 bg-slate-100 dark:bg-slate-900 py-4 px-6 text-left font-medium text-sm border-r border-gray-300 dark:border-gray-600 w-[38%] min-w-[14rem]">
                                         Student
                                     </th>
 
@@ -575,7 +578,7 @@
                                         title="{{ $canCheckAttendance ? 'Mark all as excused' : 'No class is scheduled for this date' }}">
                                         <span class="group-hover:text-slate-700 dark:group-hover:text-slate-300">Excused</span>
                                     </th>
-                                    <th scope="col" class="sticky right-0 z-30 bg-slate-100 dark:bg-slate-900 py-4 px-3 text-center font-medium text-sm border-l border-gray-300 dark:border-gray-600 min-w-[6rem]">
+                                    <th scope="col" class="lg:sticky lg:right-0 lg:z-30 bg-slate-100 dark:bg-slate-900 py-4 px-3 text-center font-medium text-sm border-l border-gray-300 dark:border-gray-600 min-w-[6rem]">
                                         Details
                                     </th>
                                 </tr>
@@ -598,7 +601,7 @@
                                         @class(['hover:bg-gray-50/60 dark:hover:bg-gray-700/30 transition-colors', 'opacity-60 bg-gray-50/50' => $isDropped])>
 
                                         {{-- Column 1: Student name only --}}
-                                        <td class="sticky left-0 z-10 bg-slate-100 dark:bg-slate-900 py-4 px-6 border-r border-b border-gray-300 dark:border-gray-600 min-w-[14rem]">
+                                        <td class="lg:sticky lg:left-0 lg:z-10 bg-slate-100 dark:bg-slate-900 py-4 px-6 border-r border-b border-gray-300 dark:border-gray-600 min-w-[14rem]">
                                             <div class="rounded-lg border-2 border-transparent p-2 transition-colors"
                                                  x-bind:class="studentStatusOutline({{ $enrollment->enrollment_id }})">
                                                 <span class="font-medium text-sm text-gray-900 dark:text-gray-100">{{ $student->fullName }}</span>
@@ -681,7 +684,7 @@
                                             </svg>
                                         </td>
 
-                                        <td class="sticky right-0 z-20 bg-slate-100 dark:bg-slate-900 py-4 px-2 text-center border-l border-b border-gray-300 dark:border-gray-600">
+                                        <td class="lg:sticky lg:right-0 lg:z-20 bg-slate-100 dark:bg-slate-900 py-4 px-2 text-center border-l border-b border-gray-300 dark:border-gray-600">
                                             <button type="button"
                                                     data-meeting-student-open
                                                     data-enrollment-id="{{ $enrollment->enrollment_id }}"
@@ -808,14 +811,17 @@
                     </div>
 
                     {{-- The Blackboard Overall Spreadsheet Grid --}}
+                    <p class="text-xs text-gray-500 dark:text-gray-400 lg:hidden">
+                        Swipe horizontally to view all meeting dates and summary columns.
+                    </p>
                     <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded shadow-xs overflow-hidden">
-                        <div class="overflow-x-auto max-h-[72vh]">
+                        <div class="overflow-x-auto max-h-[72vh]" role="region" aria-label="Attendance by meeting date" tabindex="0">
                             <table id="attendance-overall-grid" class="bb-grid-table border-collapse w-full">
                                 <thead>
-                                    <tr class="sticky top-0 z-20 border-b border-gray-300 bg-slate-200 shadow-xs dark:border-gray-600 dark:bg-slate-950">
+                                    <tr class="border-b border-gray-300 bg-slate-200 shadow-xs dark:border-gray-600 dark:bg-slate-950">
                                         {{-- Student Column (Sticky left) --}}
                                         <th scope="col"
-                                            class="sticky left-0 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-4 text-left font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-300 dark:border-gray-600 min-w-[13rem]">
+                                            class="sticky top-0 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-4 text-left font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-300 dark:border-gray-600 min-w-[13rem] lg:left-0">
                                             Student
                                         </th>
 
@@ -823,7 +829,7 @@
                                         @forelse ($gridDates as $d)
                                             <th scope="col"
                                                 @class([
-                                                    'py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 min-w-[6rem] transition-colors',
+                                                    'sticky top-0 z-20 py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 min-w-[6rem] transition-colors',
                                                     'bb-header-active' => $d['is_selected'],
                                                     'bg-white dark:bg-gray-800 font-medium text-gray-700 dark:text-gray-300' => ! $d['is_selected']
                                                 ])
@@ -847,22 +853,22 @@
                                                     </a>
                                             </th>
                                         @empty
-                                            <th scope="col" class="py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 min-w-[6rem]">
+                                            <th scope="col" class="sticky top-0 z-20 bg-slate-200 py-3.5 px-3 text-center border-r border-b border-gray-200 dark:border-gray-700 dark:bg-slate-950 min-w-[6rem]">
                                                 {{ \Carbon\Carbon::parse($selectedDate)->format('n/j/y') }}
                                             </th>
                                         @endforelse
 
                                         {{-- Summary Columns at the end --}}
                                         <th scope="col"
-                                            class="py-3.5 px-4 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-200 dark:border-gray-700 min-w-[7.5rem]">
+                                            class="sticky top-0 z-20 bg-slate-200 py-3.5 px-4 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-200 dark:border-gray-700 dark:bg-slate-950 min-w-[7.5rem]">
                                             Overall
                                         </th>
                                         <th scope="col"
-                                            class="sticky right-24 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-3 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-300 dark:border-gray-600 min-w-[5rem]">
+                                            class="sticky top-0 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-3 text-center font-semibold text-gray-700 dark:text-gray-200 border-r border-b border-gray-300 dark:border-gray-600 min-w-[5rem] lg:right-24">
                                             Drops
                                         </th>
                                         <th scope="col"
-                                            class="sticky right-0 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-3 text-center font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-300 dark:border-gray-600 min-w-[6rem]">
+                                            class="sticky top-0 z-30 bg-slate-100 dark:bg-slate-900 py-3.5 px-3 text-center font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-300 dark:border-gray-600 min-w-[6rem] lg:right-0">
                                             Details
                                         </th>
                                     </tr>
@@ -883,7 +889,7 @@
                                             @class(['hover:bg-gray-50/70 dark:hover:bg-gray-800/50 transition-colors', 'opacity-60 bg-gray-50/50' => $isDropped])>
 
                                             {{-- Student Name & Info (Sticky Left) --}}
-                                            <td class="sticky left-0 z-10 bg-slate-100 dark:bg-slate-900 py-3 px-4 border-r border-b border-gray-300 dark:border-gray-600 min-w-[13rem]">
+                                            <td class="lg:sticky lg:left-0 lg:z-10 bg-slate-100 dark:bg-slate-900 py-3 px-4 border-r border-b border-gray-300 dark:border-gray-600 min-w-[13rem]">
                                                 <div class="flex items-center gap-3 rounded-lg border-2 border-transparent p-2 transition-colors"
                                                      x-bind:class="studentStatusOutline({{ $enrollmentId }})">
                                                     <div class="min-w-0">
@@ -1059,10 +1065,10 @@
                                                     {{ $scoreText }}
                                                 </span>
                                             </td>
-                                            <td class="sticky right-24 z-10 bg-slate-100 dark:bg-slate-900 py-3 px-3 text-center border-r border-b border-gray-300 dark:border-gray-600 tabular-nums">
+                                            <td class="lg:sticky lg:right-24 lg:z-10 bg-slate-100 dark:bg-slate-900 py-3 px-3 text-center border-r border-b border-gray-300 dark:border-gray-600 tabular-nums">
                                                 {{ $row['drop_count'] }}
                                             </td>
-                                            <td class="sticky right-0 z-20 bg-slate-100 dark:bg-slate-900 py-3 px-2 text-center border-b border-gray-300 dark:border-gray-600">
+                                            <td class="lg:sticky lg:right-0 lg:z-20 bg-slate-100 dark:bg-slate-900 py-3 px-2 text-center border-b border-gray-300 dark:border-gray-600">
                                                 <details data-student-details class="group relative inline-block text-left"
                                                          @toggle="handleStudentDetailsToggle($el)"
                                                          @scroll.window.capture="if ($el.open) positionStudentDetails($el)"
