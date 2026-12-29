@@ -11,6 +11,7 @@ use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\SubjectClassListImportService;
+use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -590,20 +591,11 @@ class FacultyCourseController extends Controller
     }
 
     /**
-     * Delete a subject. Only allowed if the faculty owns it.
+     * Delete a class list when it has no attendance or drop history.
      */
     public function destroy(Request $request, Course $course): RedirectResponse
     {
         $this->authorizeCourseOwnership($request, $course);
-
-        if ($course->enrollments()->exists()) {
-            $studentCount = $course->enrollments()->count();
-            $label = $studentCount === 1 ? '1 student is' : "{$studentCount} students are";
-
-            return redirect()
-                ->route('faculty.courses.edit', $course)
-                ->with('error', "Cannot delete {$course->subject_code} because {$label} currently enrolled. Enrolled students must be removed before deleting a class list.");
-        }
 
         try {
             DB::transaction(function () use ($course): void {
@@ -615,6 +607,10 @@ class FacultyCourseController extends Controller
 
             return redirect()->route('faculty.subjects')
                 ->with('success', "Class list '{$course->subject_code}' was deleted successfully.");
+        } catch (DomainException $exception) {
+            return redirect()
+                ->route('faculty.subjects')
+                ->with('error', $exception->getMessage());
         } catch (QueryException $exception) {
             report($exception);
 

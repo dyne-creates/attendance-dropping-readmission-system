@@ -82,6 +82,55 @@ class FacultyCourseImportTest extends TestCase
         }
     }
 
+    public function test_import_reads_numeric_student_ids_and_rosters_split_into_male_and_female_sections(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $workbookPath = $this->createClassListWorkbook(
+            [
+                ['20226648.0', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+                ['20255023.0', 'GUZMAN, RHUZL LEM-EW', 'BSIT-SD', 'First Year', '20255023@s.ubaguio.edu'],
+                ['20254632.0', 'HINNONG, DWAYNE BITTA-O', 'BSIT-SD', 'First Year', '20254632@s.ubaguio.edu'],
+                ['20254754.0', 'INIDAL, SAMEM MARANGIT', 'BSIT-SD', 'First Year', '20254754@s.ubaguio.edu'],
+                ['20162422.0', 'IWASAKI, DAICHI PAWAY', 'BSIT-SD', 'First Year', '20162422@s.ubaguio.edu'],
+                ['20122613.0', 'OPPOD, JAN GWYNN HULEIDEN FANGONILO', 'BSIT-SD', 'First Year', '20122613@s.ubaguio.edu'],
+                ['20151744.0', 'SITO, TERENCE LEGASPI', 'BSIT-SD', 'First Year', '20151744@s.ubaguio.edu'],
+            ],
+            femaleStudents: [
+                ['20162499.0', 'SIBLAG, EDZEL ANNE LACAMEN', 'BSIT-SD', 'First Year', '20162499@s.ubaguio.edu'],
+            ],
+            numericStudentNumbers: true,
+        );
+
+        try {
+            $this->actingAs($facultyUser)
+                ->post(route('faculty.courses.import.store'), [
+                    'files' => [new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    )],
+                ])
+                ->assertRedirect(route('faculty.subjects'))
+                ->assertSessionHas('success', 'Imported AGLDEV1 with 8 students.');
+
+            $this->assertDatabaseHas('students', [
+                'student_number' => '20226648',
+                'first_name' => 'ELY HENDRICK MAGUIDE',
+            ]);
+            $this->assertDatabaseHas('students', [
+                'student_number' => '20162499',
+                'first_name' => 'EDZEL ANNE LACAMEN',
+            ]);
+            $this->assertDatabaseCount('enrollments', 8);
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
+    }
+
     public function test_import_uses_weeks_per_semester_from_the_class_list_header(): void
     {
         $facultyUser = $this->createFaculty();
@@ -453,6 +502,8 @@ class FacultyCourseImportTest extends TestCase
         int $hoursPerWeek = 5,
         bool $legacyHeader = false,
         ?int $totalSemesterHours = null,
+        array $femaleStudents = [],
+        bool $numericStudentNumbers = false,
     ): string {
         $path = tempnam(sys_get_temp_dir(), 'class-list-');
         $archive = new \ZipArchive;
@@ -484,15 +535,33 @@ class FacultyCourseImportTest extends TestCase
             $firstStudentRow = 11;
         }
 
-        foreach ($students as $index => $student) {
-            $rowNumber = $index + $firstStudentRow;
-            $rows[] = '<row r="'.$rowNumber.'">'
-                .$this->inlineCell('C'.$rowNumber, $student[0])
-                .$this->inlineCell('D'.$rowNumber, $student[1])
-                .$this->inlineCell('G'.$rowNumber, $student[2])
-                .$this->inlineCell('J'.$rowNumber, $student[3])
-                .$this->inlineCell('K'.$rowNumber, $student[4])
+        $appendStudents = function (array $studentRows, int $firstRow) use (&$rows, $numericStudentNumbers): void {
+            foreach ($studentRows as $index => $student) {
+                $rowNumber = $index + $firstRow;
+                $studentNumberCell = $numericStudentNumbers
+                    ? '<c r="C'.$rowNumber.'"><v>'.$student[0].'</v></c>'
+                    : $this->inlineCell('C'.$rowNumber, $student[0]);
+                $rows[] = '<row r="'.$rowNumber.'">'
+                    .$studentNumberCell
+                    .$this->inlineCell('D'.$rowNumber, $student[1])
+                    .$this->inlineCell('G'.$rowNumber, $student[2])
+                    .$this->inlineCell('J'.$rowNumber, $student[3])
+                    .$this->inlineCell('K'.$rowNumber, $student[4])
+                    .'</row>';
+            }
+        };
+        $appendStudents($students, $firstStudentRow);
+
+        if ($femaleStudents !== []) {
+            $femaleHeaderRow = $firstStudentRow + count($students);
+            $rows[] = '<row r="'.$femaleHeaderRow.'">'
+                .$this->inlineCell('B'.$femaleHeaderRow, 'FEMALES')
+                .$this->inlineCell('D'.$femaleHeaderRow, 'STUDENT NAME')
+                .$this->inlineCell('G'.$femaleHeaderRow, 'COURSE/PROGRAM')
+                .$this->inlineCell('J'.$femaleHeaderRow, 'LEVEL')
+                .$this->inlineCell('K'.$femaleHeaderRow, 'EMAIL ADDRESS')
                 .'</row>';
+            $appendStudents($femaleStudents, $femaleHeaderRow + 1);
         }
 
         $archive->addFromString(

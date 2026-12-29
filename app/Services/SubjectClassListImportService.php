@@ -289,6 +289,7 @@ class SubjectClassListImportService
             }
 
             $studentNumber = trim($row[2] ?? '');
+            $studentNumber = preg_replace('/^(\d+)\.0+$/', '$1', $studentNumber) ?? $studentNumber;
             if ($studentNumber === '') {
                 continue;
             }

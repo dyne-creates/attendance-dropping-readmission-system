@@ -38,9 +38,14 @@ class Course extends Model
     protected static function booted(): void
     {
         static::deleting(function (Course $course): void {
-            if ($course->enrollments()->exists()) {
-                throw new \DomainException("Cannot delete class list '{$course->subject_code}' because students are currently enrolled.");
+            if ($course->enrollments()->whereHas('attendanceRecords')->exists()
+                || $course->enrollments()->whereHas('droppingTransactions')->exists()) {
+                throw new \DomainException(
+                    "Cannot delete class list '{$course->subject_code}' because it has attendance or drop history. Archive it instead to keep those records."
+                );
             }
+
+            $course->enrollments()->delete();
 
             $course->schedules()->each(function (CourseSchedule $schedule): void {
                 $schedule->delete();
