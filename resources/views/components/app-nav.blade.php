@@ -29,7 +29,7 @@
     @keydown.escape.window="handleEscape()"
     @keydown.tab="trapDrawerFocus($event)"
     @keydown.shift.tab="trapDrawerFocus($event)"
-    class="sidebar-motion relative z-40 shrink-0 transition-[width] duration-200 ease-out md:sticky md:top-0 md:h-[100dvh]"
+    class="sidebar-motion relative z-[60] shrink-0 transition-[width] duration-200 ease-out md:sticky md:top-0 md:h-[100dvh] lg:z-40"
     :class="isDesktop ? (isCollapsed ? 'lg:w-[72px]' : 'lg:w-[264px]') : (isTablet ? 'md:w-[72px]' : 'w-0')"
 >
     {{-- Mobile fixed top-left hamburger button --}}
