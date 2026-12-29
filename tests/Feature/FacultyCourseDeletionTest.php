@@ -306,7 +306,7 @@ class FacultyCourseDeletionTest extends TestCase
         $course->delete();
     }
 
-    public function test_class_list_page_has_a_delete_action_for_each_course(): void
+    public function test_class_list_page_has_an_archive_action_instead_of_delete(): void
     {
         $course = Course::create([
             'faculty_id' => $this->faculty->faculty_id,
@@ -320,7 +320,8 @@ class FacultyCourseDeletionTest extends TestCase
 
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.subjects'))
-            ->assertSee(route('faculty.courses.destroy', $course))
-            ->assertSee('Delete class list MATH101 section M1', false);
+            ->assertSee(route('faculty.courses.archive', $course, false))
+            ->assertSee('Archive class list MATH101 section M1', false)
+            ->assertDontSee('Delete class list');
     }
 }

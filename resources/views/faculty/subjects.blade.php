@@ -62,13 +62,12 @@
                         <a href="{{ route('faculty.courses.edit', $course) }}"
                            class="btn btn-secondary btn-sm"
                            aria-label="Edit class list {{ $course->subject_code }} section {{ $course->section }}">Edit class list</a>
-                        <form method="POST" action="{{ route('faculty.courses.destroy', $course) }}"
-                              data-confirm="Permanently delete {{ $course->subject_code }} section {{ $course->section }} and its enrollments? Student profiles will remain. Class lists with attendance or drop history cannot be deleted.">
+                        <form method="POST" action="{{ route('faculty.courses.archive', $course) }}"
+                              data-confirm="Archive this class list? It will be hidden from active class lists, but its students and attendance history will be kept. You can restore it later.">
                             @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-danger btn-sm"
-                                    aria-label="Delete class list {{ $course->subject_code }} section {{ $course->section }}">
-                                Delete class list
+                            <button type="submit" class="btn btn-secondary btn-sm"
+                                    aria-label="Archive class list {{ $course->subject_code }} section {{ $course->section }}">
+                                Archive class list
                             </button>
                         </form>
                     </div>
