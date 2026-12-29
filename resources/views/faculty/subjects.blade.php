@@ -139,7 +139,9 @@
                 </div>
 
                 <form method="POST" action="{{ route('faculty.courses.import.store') }}"
-                      enctype="multipart/form-data" class="space-y-4 p-5">
+                      enctype="multipart/form-data" class="space-y-4 p-5"
+                      x-data="classListFilePicker(@js(route('faculty.courses.import.preview')))"
+                      x-ref="fileForm">
                     @csrf
                     <div class="space-y-3 text-sm">
                         <p class="muted">
@@ -153,11 +155,7 @@
                         </p>
                     </div>
 
-                    <div>
-                        <label for="class-list-file" class="field-label">Blackboard class lists (.xlsx)</label>
-                        <input id="class-list-file" name="files[]" type="file" accept=".xlsx" multiple
-                               required class="field mt-1">
-                    </div>
+                    @include('faculty.courses._class-list-file-picker', ['inputId' => 'class-list-file-modal'])
 
                     <div class="flex justify-end gap-2">
                         <button type="button" class="btn btn-secondary"

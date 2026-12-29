@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\SubjectClassListImportService;
 use DomainException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -98,6 +99,23 @@ class FacultyCourseController extends Controller
     public function importForm(): View
     {
         return view('faculty.courses.import');
+    }
+
+    public function previewClassList(Request $request, SubjectClassListImportService $importService): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx', 'extensions:xlsx', 'max:5120'],
+        ]);
+
+        try {
+            $rows = $importService->preview($validated['file']);
+        } catch (\InvalidArgumentException $exception) {
+            throw ValidationException::withMessages([
+                'file' => $exception->getMessage(),
+            ]);
+        }
+
+        return response()->json(['rows' => $rows]);
     }
 
     public function storeEnrollment(Request $request, Course $course): RedirectResponse

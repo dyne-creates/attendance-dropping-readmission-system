@@ -26,7 +26,43 @@ class SubjectClassListImportService
      */
     public function parse(UploadedFile $file): array
     {
+        return $this->parseWorksheetRows(XlsxWorkbookReader::firstWorksheetRows($file->getRealPath()));
+    }
+
+    /**
+     * @return array<int, array{number: int, cells: array<int, string>}>
+     */
+    public function preview(UploadedFile $file): array
+    {
         $worksheetRows = XlsxWorkbookReader::firstWorksheetRows($file->getRealPath());
+
+        return array_map(
+            fn (int $rowNumber, array $cells): array => [
+                'number' => $rowNumber,
+                'cells' => $cells,
+            ],
+            array_keys($worksheetRows),
+            array_values($worksheetRows),
+        );
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $worksheetRows
+     * @return array{
+     *     course_name: string,
+     *     subject_code: string,
+     *     section: string,
+     *     school_year_label: string,
+     *     semester: string,
+     *     department: string,
+     *     hours_per_week: int,
+     *     weeks_per_semester: int,
+     *     schedules: array<int, array{day_of_week: string, start_time: string, end_time: string, room: string}>,
+     *     students: array<int, array{student_number: string, first_name: string, last_name: string, program: string, year_level: int, email: string, row: int}>
+     * }
+     */
+    private function parseWorksheetRows(array $worksheetRows): array
+    {
         $studentHeaderRow = $this->findStudentHeaderRow($worksheetRows);
 
         if ($studentHeaderRow === null) {

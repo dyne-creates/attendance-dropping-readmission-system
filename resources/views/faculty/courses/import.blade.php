@@ -50,16 +50,11 @@
             </section>
 
             <form method="POST" action="{{ route('faculty.courses.import.store') }}" enctype="multipart/form-data"
-                  class="card p-5 sm:p-6 space-y-4">
+                  class="card p-5 sm:p-6 space-y-4"
+                  x-data="classListFilePicker(@js(route('faculty.courses.import.preview')))"
+                  x-ref="fileForm">
                 @csrf
-                <div>
-                    <label for="class-list-file" class="field-label">Blackboard class lists (.xlsx)</label>
-                    <input id="class-list-file" name="files[]" type="file" accept=".xlsx" multiple
-                           required class="field mt-1">
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        Select up to 10 workbooks. Valid class lists will import even if another file fails.
-                    </p>
-                </div>
+                @include('faculty.courses._class-list-file-picker', ['inputId' => 'class-list-file'])
 
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     <a href="{{ route('faculty.dashboard') }}" class="btn btn-secondary">Cancel</a>

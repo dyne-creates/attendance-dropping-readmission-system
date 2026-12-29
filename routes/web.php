@@ -102,6 +102,7 @@ Route::middleware(['auth', 'prevent-back-history'])->group(function () {
         Route::get('/create', [FacultyCourseController::class, 'create'])->name('create');
         Route::post('/', [FacultyCourseController::class, 'store'])->name('store');
         Route::get('/import', [FacultyCourseController::class, 'importForm'])->name('import');
+        Route::post('/import/preview', [FacultyCourseController::class, 'previewClassList'])->name('import.preview');
         Route::post('/import', [FacultyCourseController::class, 'importClassList'])->name('import.store');
         Route::post('/{course}/enrollments', [FacultyCourseController::class, 'storeEnrollment'])
             ->name('enrollments.store');

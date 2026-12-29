@@ -335,7 +335,42 @@ class FacultyCourseImportTest extends TestCase
 
         $response->assertSee('Import class list')
             ->assertSee('University Google account')
-            ->assertDontSee('passwords');
+            ->assertDontSee('passwords')
+            ->assertSee('Preview')
+            ->assertSee('Remove')
+            ->assertSee('classListFilePicker', false);
+    }
+
+    public function test_faculty_can_preview_a_selected_workbook_without_importing_it(): void
+    {
+        $facultyUser = $this->createFaculty();
+        $workbookPath = $this->createClassListWorkbook([
+            ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
+        ]);
+
+        try {
+            $this->actingAs($facultyUser)
+                ->post(route('faculty.courses.import.preview'), [
+                    'file' => new UploadedFile(
+                        $workbookPath,
+                        'class-list.xlsx',
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        UPLOAD_ERR_OK,
+                        true,
+                    ),
+                ], ['Accept' => 'application/json'])
+                ->assertOk()
+                ->assertJsonPath('rows.0.number', 1)
+                ->assertJsonPath('rows.0.cells.1', 'SUBJECT CLASS LIST')
+                ->assertJsonPath('rows.9.cells.3', 'STUDENT NAME');
+
+            $this->assertDatabaseCount('courses', 0);
+            $this->assertDatabaseCount('students', 0);
+        } finally {
+            if (file_exists($workbookPath)) {
+                unlink($workbookPath);
+            }
+        }
     }
 
     public function test_faculty_can_open_the_class_list_import_modal_from_subjects(): void
@@ -353,7 +388,10 @@ class FacultyCourseImportTest extends TestCase
             ->assertSee(route('faculty.courses.import.store'))
             ->assertSee('class-list-file')
             ->assertSee('name="files[]"', false)
-            ->assertSee('multiple', false);
+            ->assertSee('multiple', false)
+            ->assertSee('Preview')
+            ->assertSee('Remove')
+            ->assertSee('classListFilePicker', false);
     }
 
     public function test_faculty_can_import_multiple_class_lists_and_successful_files_are_kept_when_one_fails(): void

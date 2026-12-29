@@ -229,6 +229,142 @@ Alpine.data('sidebarNav', () => ({
     },
 }));
 
+Alpine.data('classListFilePicker', previewUrl => ({
+    previewUrl,
+    selectedFiles: [],
+    fileSelectionError: '',
+    previewOpen: false,
+    previewLoading: false,
+    previewError: '',
+    previewFilename: '',
+    previewRows: [],
+    previewColumns: [],
+    previewFileKey: '',
+    previewController: null,
+
+    selectFiles(event) {
+        const existingKeys = new Set(this.selectedFiles.map(file => this.fileKey(file)));
+        const addedFiles = Array.from(event.target.files || [])
+            .filter(file => !existingKeys.has(this.fileKey(file)));
+
+        if (this.selectedFiles.length + addedFiles.length > 10) {
+            this.fileSelectionError = 'Select no more than 10 workbooks at a time.';
+            this.syncFileInput();
+
+            return;
+        }
+
+        this.fileSelectionError = '';
+        this.selectedFiles = [...this.selectedFiles, ...addedFiles];
+        this.syncFileInput();
+    },
+
+    syncFileInput() {
+        const transfer = new DataTransfer();
+        this.selectedFiles.forEach(file => transfer.items.add(file));
+        this.$refs.fileInput.files = transfer.files;
+    },
+
+    fileKey(file) {
+        return [file.name, file.size, file.lastModified].join(':');
+    },
+
+    removeFile(index) {
+        const [removedFile] = this.selectedFiles.splice(index, 1);
+        this.syncFileInput();
+
+        if (removedFile && this.fileKey(removedFile) === this.previewFileKey) {
+            this.closePreview();
+        }
+    },
+
+    formatFileSize(size) {
+        return size < 1024 ? `${size} bytes` : `${(size / 1024).toFixed(1)} KB`;
+    },
+
+    columnLabel(columnNumber) {
+        let label = '';
+
+        while (columnNumber > 0) {
+            const remainder = (columnNumber - 1) % 26;
+            label = String.fromCharCode(65 + remainder) + label;
+            columnNumber = Math.floor((columnNumber - 1) / 26);
+        }
+
+        return label;
+    },
+
+    async previewFile(file) {
+        this.previewController?.abort();
+
+        const controller = new AbortController();
+        this.previewController = controller;
+        this.previewFileKey = this.fileKey(file);
+        this.previewFilename = file.name;
+        this.previewRows = [];
+        this.previewColumns = [];
+        this.previewError = '';
+        this.previewOpen = true;
+        this.previewLoading = true;
+
+        try {
+            const token = this.$refs.fileForm.querySelector('input[name="_token"]')?.value;
+
+            if (!token) {
+                throw new Error('The upload form is missing its security token. Refresh the page and try again.');
+            }
+
+            const formData = new FormData();
+            formData.append('_token', token);
+            formData.append('file', file, file.name);
+
+            const response = await fetch(this.previewUrl, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                body: formData,
+                signal: controller.signal,
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                const validationErrors = Object.values(result.errors || {}).flat();
+                throw new Error(validationErrors[0] || result.message || 'The workbook could not be previewed.');
+            }
+
+            if (!Array.isArray(result.rows)) {
+                throw new Error('The workbook preview response was invalid.');
+            }
+
+            this.previewRows = result.rows;
+            const columnCount = result.rows.reduce(
+                (count, row) => Math.max(count, Array.isArray(row.cells) ? row.cells.length : 0),
+                0,
+            );
+            this.previewColumns = Array.from({ length: columnCount }, (_, index) => this.columnLabel(index + 1));
+        } catch (error) {
+            if (error.name !== 'AbortError') {
+                this.previewError = error instanceof Error
+                    ? error.message
+                    : 'The workbook could not be previewed. Please try again.';
+            }
+        } finally {
+            if (this.previewController === controller) {
+                this.previewController = null;
+                this.previewLoading = false;
+            }
+        }
+    },
+
+    closePreview() {
+        this.previewController?.abort();
+        this.previewController = null;
+        this.previewLoading = false;
+        this.previewOpen = false;
+        this.previewFileKey = '';
+    },
+}));
+
 Alpine.data('appDialogs', () => ({
     dialogOpen: false,
     dialogType: 'alert',
