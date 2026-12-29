@@ -44,7 +44,7 @@ class FacultyCourseImportTest extends TestCase
             $this->assertSame('AGILE DEVELOPMENT', $course->course_name);
             $this->assertSame('IDB1-SD', $course->section);
             $this->assertSame(5, $course->hours_per_week);
-            $this->assertSame('90.00', $course->total_semester_hours);
+            $this->assertSame(18, $course->weeks_per_semester);
             $this->assertSame(2, $course->schedules()->count());
             $this->assertDatabaseHas('course_schedules', [
                 'course_id' => $course->course_id,

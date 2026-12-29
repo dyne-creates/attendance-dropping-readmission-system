@@ -36,8 +36,11 @@
                 'score_text' => $scoreText,
                 'absent_hours' => $row['absent_hours'],
                 'drop_cycle_absence_hours' => $row['drop_cycle_absence_hours'],
+                'drop_cycle_absence_count' => $row['drop_cycle_absence_count'],
+                'consecutive_absences' => $row['consecutive_absences'],
                 'maximum_absence_hours' => $row['maximum_absence_hours'],
-                'weekly_drop_threshold_hours' => $row['weekly_drop_threshold_hours'],
+                'accumulated_drop_threshold_absences' => $row['accumulated_drop_threshold_absences'],
+                'consecutive_drop_threshold_absences' => $row['consecutive_drop_threshold_absences'],
                 'absence_percentage' => $row['absence_percentage'],
                 'maximum_absence_percentage' => $row['maximum_absence_percentage'],
                 'is_drop_eligible' => $row['is_drop_eligible'],
@@ -64,8 +67,11 @@
                 'unexcused_drop_count' => $row['unexcused_drop_count'],
                 'absent_hours' => $row['absent_hours'],
                 'drop_cycle_absence_hours' => $row['drop_cycle_absence_hours'],
+                'drop_cycle_absence_count' => $row['drop_cycle_absence_count'],
+                'consecutive_absences' => $row['consecutive_absences'],
                 'maximum_absence_hours' => $row['maximum_absence_hours'],
-                'weekly_drop_threshold_hours' => $row['weekly_drop_threshold_hours'],
+                'accumulated_drop_threshold_absences' => $row['accumulated_drop_threshold_absences'],
+                'consecutive_drop_threshold_absences' => $row['consecutive_drop_threshold_absences'],
                 'absence_percentage' => $row['absence_percentage'],
                 'maximum_absence_percentage' => $row['maximum_absence_percentage'],
                 'presences' => $row['presences'],
@@ -253,7 +259,7 @@
                         </div>
 
                         <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400 shrink-0">
-                            <span>{{ $selectedCourse->total_semester_hours }} sem. hrs</span>
+                            <span>{{ $selectedCourse->weeks_per_semester }} weeks per semester</span>
                             <span>&bull;</span>
                             <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $enrollmentRows->count() }} enrolled</span>
                             <a href="{{ route('faculty.courses.schedules.create', $selectedCourse) }}"
@@ -385,11 +391,11 @@
                 <span class="font-medium">Student status:</span>
                 <span class="inline-flex items-center gap-1.5">
                     <span class="h-3 w-3 rounded-sm border-2 border-emerald-500"></span>
-                    Green: below weekly threshold
+                    Green: below the drop thresholds
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                     <span class="h-3 w-3 rounded-sm border-2 border-amber-500"></span>
-                    Yellow: approaching or meeting weekly-hours drop threshold
+                    Yellow: approaching or meeting 3-consecutive or 5-accumulated absence threshold
                 </span>
                 <span class="inline-flex items-center gap-1.5">
                     <span class="h-3 w-3 rounded-sm border-2 border-rose-500"></span>
@@ -978,10 +984,10 @@
                                                                 <div class="progress h-1.5" role="progressbar"
                                                                      aria-label="Drop threshold progress"
                                                                      aria-valuemin="0" aria-valuemax="100"
-                                                                     x-bind:aria-valuenow="Math.round(weeklyProgressPercentage({{ $enrollmentId }}))">
+                                                                     x-bind:aria-valuenow="Math.round(dropThresholdProgressPercentage({{ $enrollmentId }}))">
                                                                     <div class="progress-bar"
-                                                                         x-bind:class="weeklyProgressClass({{ $enrollmentId }})"
-                                                                         x-bind:style="`width: ${weeklyProgressPercentage({{ $enrollmentId }})}%`"></div>
+                                                                         x-bind:class="dropThresholdProgressClass({{ $enrollmentId }})"
+                                                                         x-bind:style="`width: ${dropThresholdProgressPercentage({{ $enrollmentId }})}%`"></div>
                                                                 </div>
                                                             </div>
                                                         @endif
@@ -1105,30 +1111,30 @@
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].absence_percentage).toFixed(2)">{{ number_format($row['absence_percentage'], 2) }}</span>% / {{ number_format($row['maximum_absence_percentage'], 2) }}% semester</dd>
                                                             <dt class="text-gray-500 dark:text-gray-400">Present / late / absent / excused</dt>
                                                             <dd class="font-medium text-gray-900 dark:text-gray-100">{{ $row['presences'] }} / {{ $row['lates'] }} / {{ $row['absences'] }} / {{ $row['excused'] }}</dd>
-                                                            <dt class="text-gray-500 dark:text-gray-400">Absence hours</dt>
-                                                            <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_hours).toFixed(2)">{{ number_format($row['drop_cycle_absence_hours'], 2) }}</span> / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} hours in this drop cycle</dd>
+                                                            <dt class="text-gray-500 dark:text-gray-400">Drop-cycle absences</dt>
+                                                            <dd class="font-medium text-gray-900 dark:text-gray-100"><span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_count).toFixed(2)">{{ number_format($row['drop_cycle_absence_count'], 2) }}</span> / 5 accumulated · <span x-text="studentScores[{{ $enrollmentId }}].consecutive_absences">{{ $row['consecutive_absences'] }}</span> consecutive (3 triggers drop)</dd>
                                                         </dl>
                                                         @if (! $isDropped)
                                                             <div x-show="!studentScores[{{ $enrollmentId }}].is_dropped" x-cloak class="mt-3 border-t border-gray-200 pt-2 dark:border-gray-700">
                                                                 @if ($row['drop_count'] < $maximumDropCount)
                                                                     <p x-show="!studentScores[{{ $enrollmentId }}].is_drop_eligible && !studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
-                                                                        The current drop cycle is below the {{ number_format($row['weekly_drop_threshold_hours'], 2) }}-hour weekly threshold. Faculty may still refer the student to OSA after confirming.
+                                                                        The student has not reached 3 consecutive or 5 accumulated absences. Faculty may still refer the student to OSA after confirming.
                                                                     </p>
                                                                 <p class="text-gray-600 dark:text-gray-300">
-                                                                    Current drop-cycle absence hours:
-                                                                    <span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_hours).toFixed(2)">{{ number_format($row['drop_cycle_absence_hours'], 2) }}</span>
-                                                                    / {{ number_format($row['weekly_drop_threshold_hours'], 2) }} hrs
+                                                                    Current drop-cycle absence count:
+                                                                    <span x-text="Number(studentScores[{{ $enrollmentId }}].drop_cycle_absence_count).toFixed(2)">{{ number_format($row['drop_cycle_absence_count'], 2) }}</span>
+                                                                    / 5 accumulated absences · longest streak {{ $row['consecutive_absences'] }} / 3
                                                                 </p>
                                                                 <div class="mt-1">
                                                                     <p x-show="studentScores[{{ $enrollmentId }}].is_drop_eligible" class="font-medium text-amber-700 dark:text-amber-400">
-                                                                        The weekly drop threshold is reached (3 lates = 1 absence).
+                                                                        Drop rule reached: 3 consecutive absences or 5 accumulated absences. Three late marks count as one accumulated absence.
                                                                     </p>
                                                                     <p x-show="studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible" class="font-medium text-rose-600 dark:text-rose-400">
                                                                         20% semester absence reached. OSA may still review readmission.
                                                                     </p>
                                                                     <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}"
                                                                           data-confirm-field="drop_confirmed"
-                                                                          x-bind:data-confirm="studentScores[{{ $enrollmentId }}].drop_count >= standardDropLimit ? `This is drop number ${standardDropLimit + 1}. The standard limit is ${standardDropLimit}; proceed only at faculty discretion?` : (!studentScores[{{ $enrollmentId }}].is_drop_eligible && !studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'This student is below the weekly threshold, but you may still refer the student to OSA. Continue?' : (studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop under the semester rule and refer the student to OSA?' : 'Drop this student to OSA for readmission review?'))">
+                                                                          x-bind:data-confirm="studentScores[{{ $enrollmentId }}].drop_count >= standardDropLimit ? `This is drop number ${standardDropLimit + 1}. The standard limit is ${standardDropLimit}; proceed only at faculty discretion?` : (!studentScores[{{ $enrollmentId }}].is_drop_eligible && !studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'This student is below the absence thresholds, but you may still refer the student to OSA. Continue?' : (studentScores[{{ $enrollmentId }}].is_permanent_drop_eligible ? 'Mark this as a permanent drop under the semester rule and refer the student to OSA?' : 'Drop this student to OSA for readmission review?'))">
                                                                         @csrf
                                                                         <input type="hidden" name="drop_confirmed" value="0">
                                                                         <label class="mt-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
@@ -1529,7 +1535,7 @@
                                     <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Absent</span><strong x-text="panelScore()?.absences || 0"></strong></div>
                                     <div class="rounded-md bg-gray-50 p-2 dark:bg-gray-800"><span class="block text-gray-600 dark:text-gray-300">Excused</span><strong x-text="panelScore()?.excused || 0"></strong></div>
                                 </div>
-                                <p class="text-xs text-gray-600 dark:text-gray-300">Absence hours: <span class="font-semibold tabular-nums" x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span class="tabular-nums" x-text="Number(panelScore()?.maximum_absence_hours || 0).toFixed(2)"></span> semester hours. Three late marks count as one missed session under the existing rule.</p>
+                                <p class="text-xs text-gray-600 dark:text-gray-300">Absence hours: <span class="font-semibold tabular-nums" x-text="Number(panelScore()?.absent_hours || 0).toFixed(2)"></span> of <span class="tabular-nums" x-text="Number(panelScore()?.maximum_absence_hours || 0).toFixed(2)"></span> allowable hours (20% of weekly hours × weeks per semester). Three late marks count as one accumulated absence.</p>
                             </section>
 
                             <section aria-labelledby="panel-details-title" class="space-y-3">
@@ -1546,7 +1552,7 @@
                                 <div>
                                     <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">Excessive absences</span>
                                     <h3 id="panel-drop-form-title" class="mt-2 text-sm font-semibold">Reason for drop</h3>
-                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of the <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% permanent-drop level.</p>
+                                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_count || 0).toFixed(2)"></span> / 5 accumulated absences; <span x-text="panelScore()?.consecutive_absences || 0"></span> consecutive / 3. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of the <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>% permanent-drop level.</p>
                                 </div>
                                 <label for="panel-drop-reason" class="block text-sm font-medium">Reason shown to OSA and the student <span class="text-rose-600">*</span>
                                     <input id="panel-drop-reason" type="text" x-model="dropReason" @input="dropReasonTouched = true; dropError = ''" minlength="2" maxlength="1000" required class="field mt-1" placeholder="Explain why this student is being dropped" :aria-invalid="(dropReasonTouched && !dropReasonValid()).toString()">
@@ -1568,7 +1574,7 @@
                     </div>
 
                     <footer class="shrink-0 border-t border-gray-200 bg-white px-5 py-4 dark:border-gray-700 dark:bg-gray-900">
-                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible && !panelStudent().is_permanent_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the weekly threshold for this drop cycle. Faculty may still refer the case to OSA after confirming.</p>
+                        <p x-show="panelStudent() && !panelStudent().is_dropped && !panelStudent().is_drop_eligible && !panelStudent().is_permanent_drop_eligible" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">This student is below the 3-consecutive or 5-accumulated absence threshold. Faculty may still refer the case to OSA after confirming.</p>
                         <p x-show="panelStudent()?.drop_count >= standardDropLimit && panelStudent()?.can_drop_again" x-cloak class="mb-2 text-xs text-amber-800 dark:text-amber-300">The next drop exceeds the standard limit of <span x-text="standardDropLimit"></span> and requires faculty discretion confirmation.</p>
                         <p x-show="panelStudent()?.drop_count >= osaOfficeNoticeFromDrop" x-cloak class="mb-2 text-xs text-blue-800 dark:text-blue-300">From the second drop onward, the student should visit the OSA office for face-to-face guidance.</p>
                         <p x-show="panelStudent() && !panelStudent().can_drop_again" x-cloak class="mb-2 text-xs text-rose-700 dark:text-rose-300">The maximum of <span x-text="maximumDropCount"></span> drops is already recorded for this class list. No further drop can be submitted.</p>
@@ -1591,10 +1597,10 @@
                     <div id="drop-confirm-description" class="mt-4 space-y-3 text-sm">
                         <p><span class="font-semibold" x-text="panelStudent()?.student_name || ''"></span> · <span x-text="panelStudent()?.student_number || ''"></span></p>
                         <p><span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">Excessive absences</span></p>
-                        <p>Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_hours || 0).toFixed(2)"></span> of <span x-text="Number(panelScore()?.weekly_drop_threshold_hours || 0).toFixed(2)"></span> weekly hours. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>%.</p>
+                        <p>Current drop cycle: <span x-text="Number(panelScore()?.drop_cycle_absence_count || 0).toFixed(2)"></span> / 5 accumulated absences; <span x-text="panelScore()?.consecutive_absences || 0"></span> consecutive / 3. Semester standing: <span x-text="Number(panelScore()?.absence_percentage || 0).toFixed(2)"></span>% of <span x-text="Number(panelScore()?.maximum_absence_percentage || 0).toFixed(2)"></span>%.</p>
                         <p class="whitespace-pre-line">Reason: <span x-text="dropReason.trim()"></span></p>
-                        <p x-show="!panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This student has not reached the weekly absence-hours threshold for this drop cycle. Are you sure you want to drop <span class="font-semibold" x-text="panelStudent()?.student_name || 'this student'"></span> anyway? The case will be referred to OSA for review.</p>
-                        <p x-show="panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student is below the semester permanent-drop level. The existing weekly-hours rule allows this attendance referral.</p>
+                        <p x-show="!panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This student has not reached 3 consecutive or 5 accumulated absences. Are you sure you want to drop <span class="font-semibold" x-text="panelStudent()?.student_name || 'this student'"></span> anyway? The case will be referred to OSA for review.</p>
+                        <p x-show="panelStudent()?.is_drop_eligible && !panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">The student meets the 3-consecutive or 5-accumulated absence rule. This allows the attendance referral; it is not the 20% permanent-drop level.</p>
                         <p x-show="panelStudent()?.is_permanent_drop_eligible" x-cloak class="rounded-md bg-rose-50 p-3 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200">The 20% semester absence rule for a permanent drop has been reached.</p>
                         <p x-show="panelStudent()?.drop_count >= standardDropLimit" x-cloak class="rounded-md bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">This is drop number <span x-text="panelStudent()?.drop_count + 1"></span>. The usual limit is <span x-text="standardDropLimit"></span>; this additional drop is at faculty discretion.</p>
                         <p x-show="panelStudent()?.drop_count + 1 >= osaOfficeNoticeFromDrop" x-cloak class="rounded-md bg-blue-50 p-3 text-blue-900 dark:bg-blue-950/40 dark:text-blue-200">From the second drop onward, the student should visit the OSA office for face-to-face guidance. OSA handles those in-person steps.</p>
@@ -2118,11 +2124,15 @@
                         updatedStudent.drop_count = drop.sequence;
                         updatedStudent.can_drop_again = drop.can_drop_again;
                         updatedStudent.drop_cycle_absence_hours = 0;
+                        updatedStudent.drop_cycle_absence_count = 0;
+                        updatedStudent.consecutive_absences = 0;
                         updatedStudent.drop_history_line = `${drop.sequence} total, ${updatedStudent.unexcused_drop_count} unexcused · latest ${drop.date}, ${Number(drop.absence_hours).toFixed(2)} hours · ${drop.status}`;
                         this.studentScores[this.selectedStudentId].is_dropped = true;
                         this.studentScores[this.selectedStudentId].drop_count = drop.sequence;
                         this.studentScores[this.selectedStudentId].can_drop_again = drop.can_drop_again;
                         this.studentScores[this.selectedStudentId].drop_cycle_absence_hours = 0;
+                        this.studentScores[this.selectedStudentId].drop_cycle_absence_count = 0;
+                        this.studentScores[this.selectedStudentId].consecutive_absences = 0;
                         this.studentScores[this.selectedStudentId].is_drop_eligible = false;
                         this.studentScores[this.selectedStudentId].is_permanent_drop_eligible = drop.type === 'permanent';
                         this.dropFormOpen = false;
@@ -2215,24 +2225,29 @@
                         return 'border-rose-500 ring-1 ring-inset ring-rose-500/40';
                     }
 
-                    if (Number(score.drop_cycle_absence_hours) >= Number(score.weekly_drop_threshold_hours) * 0.8) {
+                    if (this.dropThresholdProgressPercentage(enrollmentId) >= 80) {
                         return 'border-amber-500 ring-1 ring-inset ring-amber-500/40';
                     }
 
                     return 'border-emerald-500 ring-1 ring-inset ring-emerald-500/40';
                 },
 
-                weeklyProgressPercentage(enrollmentId) {
+                dropThresholdProgressPercentage(enrollmentId) {
                     const score = this.studentScores[enrollmentId] || {};
-                    const threshold = Number(score.weekly_drop_threshold_hours) || 0;
-
-                    return threshold > 0
-                        ? Math.min(100, Math.max(0, (Number(score.drop_cycle_absence_hours) / threshold) * 100))
+                    const accumulatedThreshold = Number(score.accumulated_drop_threshold_absences) || 0;
+                    const consecutiveThreshold = Number(score.consecutive_drop_threshold_absences) || 0;
+                    const accumulatedProgress = accumulatedThreshold > 0
+                        ? Number(score.drop_cycle_absence_count) / accumulatedThreshold
                         : 0;
+                    const consecutiveProgress = consecutiveThreshold > 0
+                        ? Number(score.consecutive_absences) / consecutiveThreshold
+                        : 0;
+
+                    return Math.min(100, Math.max(0, accumulatedProgress, consecutiveProgress) * 100);
                 },
 
-                weeklyProgressClass(enrollmentId) {
-                    const progress = this.weeklyProgressPercentage(enrollmentId);
+                dropThresholdProgressClass(enrollmentId) {
+                    const progress = this.dropThresholdProgressPercentage(enrollmentId);
 
                     return progress >= 100 ? 'progress-bad' : (progress >= 80 ? 'progress-warn' : '');
                 },
@@ -2312,8 +2327,11 @@
                         score_text: stats.overall_score == 100 ? '100 / 100' : parseFloat(stats.overall_score).toFixed(2) + ' / 100',
                         absent_hours: stats.absent_hours,
                         drop_cycle_absence_hours: stats.drop_cycle_absence_hours,
+                        drop_cycle_absence_count: stats.drop_cycle_absence_count,
+                        consecutive_absences: stats.consecutive_absences,
                         maximum_absence_hours: stats.maximum_absence_hours,
-                        weekly_drop_threshold_hours: stats.weekly_drop_threshold_hours,
+                        accumulated_drop_threshold_absences: stats.accumulated_drop_threshold_absences,
+                        consecutive_drop_threshold_absences: stats.consecutive_drop_threshold_absences,
                         absence_percentage: stats.absence_percentage,
                         maximum_absence_percentage: stats.maximum_absence_percentage,
                         is_drop_eligible: stats.is_drop_eligible,
@@ -2328,8 +2346,11 @@
                         Object.assign(this.studentPanelData[enrollmentId], {
                             absent_hours: stats.absent_hours,
                             drop_cycle_absence_hours: stats.drop_cycle_absence_hours,
+                            drop_cycle_absence_count: stats.drop_cycle_absence_count,
+                            consecutive_absences: stats.consecutive_absences,
                             maximum_absence_hours: stats.maximum_absence_hours,
-                            weekly_drop_threshold_hours: stats.weekly_drop_threshold_hours,
+                            accumulated_drop_threshold_absences: stats.accumulated_drop_threshold_absences,
+                            consecutive_drop_threshold_absences: stats.consecutive_drop_threshold_absences,
                             absence_percentage: stats.absence_percentage,
                             maximum_absence_percentage: stats.maximum_absence_percentage,
                             is_drop_eligible: stats.is_drop_eligible,

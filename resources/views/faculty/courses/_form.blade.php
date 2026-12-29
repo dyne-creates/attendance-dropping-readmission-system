@@ -56,13 +56,13 @@
                 @enderror
             </div>
 
-            {{-- Total Semester Hours --}}
+            {{-- Weeks per Semester --}}
             <div>
-                <label for="total_semester_hours" class="field-label">Total semester hours</label>
-                <input id="total_semester_hours" name="total_semester_hours" type="number" min="1" max="999" step="0.5"
-                       value="{{ old('total_semester_hours', $course ? (float) $course->total_semester_hours : 54) }}"
+                <label for="weeks_per_semester" class="field-label">Number of weeks per semester</label>
+                <input id="weeks_per_semester" name="weeks_per_semester" type="number" min="1" max="52" step="1"
+                       value="{{ old('weeks_per_semester', $course?->weeks_per_semester ?? \App\Models\Course::DEFAULT_WEEKS_PER_SEMESTER) }}"
                        class="input mt-1 w-full text-gray-900 dark:text-gray-900" required />
-                @error('total_semester_hours')
+                @error('weeks_per_semester')
                     <p class="mt-1 text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
                 @enderror
             </div>

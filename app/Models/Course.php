@@ -11,6 +11,8 @@ class Course extends Model
 {
     use HasFactory;
 
+    public const DEFAULT_WEEKS_PER_SEMESTER = 18;
+
     protected $primaryKey = 'course_id';
 
     protected $fillable = [
@@ -20,7 +22,7 @@ class Course extends Model
         'course_name',
         'section',
         'hours_per_week',
-        'total_semester_hours',
+        'weeks_per_semester',
         'is_archived',
     ];
 
@@ -28,7 +30,7 @@ class Course extends Model
     {
         return [
             'hours_per_week' => 'integer',
-            'total_semester_hours' => 'decimal:2',
+            'weeks_per_semester' => 'integer',
             'is_archived' => 'boolean',
         ];
     }

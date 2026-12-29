@@ -166,7 +166,6 @@ class FacultyController extends Controller
                 ->get();
 
             $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($course);
-            $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($course);
             $totalPresences = 0;
             $totalRecordedEntries = 0;
             $droppedCount = 0;
@@ -174,6 +173,9 @@ class FacultyController extends Controller
             foreach ($enrollments as $enrollment) {
                 $absentHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
                 $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
+                $dropCycleAbsenceCount = $this->attendanceService->calculateDropCycleAbsenceCount($enrollment);
+                $consecutiveAbsences = $this->attendanceService->calculateConsecutiveAbsenceCount($enrollment);
+                $isDropEligible = $this->attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
                 if ($enrollment->status === 'dropped') {
                     $droppedCount++;
                 }
@@ -288,11 +290,14 @@ class FacultyController extends Controller
                     'drop_history' => $dropHistory,
                     'absent_hours' => $absentHours,
                     'drop_cycle_absence_hours' => $dropCycleAbsenceHours,
+                    'drop_cycle_absence_count' => $dropCycleAbsenceCount,
+                    'consecutive_absences' => $consecutiveAbsences,
                     'maximum_absence_hours' => $maximumAbsenceHours,
-                    'weekly_drop_threshold_hours' => $weeklyDropThresholdHours,
+                    'accumulated_drop_threshold_absences' => AttendanceService::ACCUMULATED_DROP_THRESHOLD_ABSENCES,
+                    'consecutive_drop_threshold_absences' => AttendanceService::CONSECUTIVE_DROP_THRESHOLD_ABSENCES,
                     'absence_percentage' => $this->attendanceService->calculateAbsencePercentage($course, $absentHours),
                     'maximum_absence_percentage' => $this->attendanceService->maximumAllowableAbsencePercentage(),
-                    'is_drop_eligible' => $canRecordAttendance && $dropCycleAbsenceHours >= $weeklyDropThresholdHours,
+                    'is_drop_eligible' => $canRecordAttendance && $isDropEligible,
                     'is_permanent_drop_eligible' => $canRecordAttendance && $absentHours >= $maximumAbsenceHours,
                     'presences' => $presences,
                     'lates' => $lates,
@@ -1033,9 +1038,11 @@ class FacultyController extends Controller
         $enrollment->load('attendanceRecords', 'latestDroppingTransaction');
         $absentHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
         $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
+        $dropCycleAbsenceCount = $this->attendanceService->calculateDropCycleAbsenceCount($enrollment);
+        $consecutiveAbsences = $this->attendanceService->calculateConsecutiveAbsenceCount($enrollment);
         $overallScore = $this->attendanceService->calculateOverallScore($enrollment->attendanceRecords);
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($course);
-        $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($course);
+        $isDropEligible = $this->attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -1053,11 +1060,14 @@ class FacultyController extends Controller
                     'overall_score' => $overallScore,
                     'absent_hours' => $absentHours,
                     'drop_cycle_absence_hours' => $dropCycleAbsenceHours,
+                    'drop_cycle_absence_count' => $dropCycleAbsenceCount,
+                    'consecutive_absences' => $consecutiveAbsences,
                     'maximum_absence_hours' => $maximumAbsenceHours,
-                    'weekly_drop_threshold_hours' => $weeklyDropThresholdHours,
+                    'accumulated_drop_threshold_absences' => AttendanceService::ACCUMULATED_DROP_THRESHOLD_ABSENCES,
+                    'consecutive_drop_threshold_absences' => AttendanceService::CONSECUTIVE_DROP_THRESHOLD_ABSENCES,
                     'absence_percentage' => $this->attendanceService->calculateAbsencePercentage($course, $absentHours),
                     'maximum_absence_percentage' => $this->attendanceService->maximumAllowableAbsencePercentage(),
-                    'is_drop_eligible' => $dropCycleAbsenceHours >= $weeklyDropThresholdHours,
+                    'is_drop_eligible' => $isDropEligible,
                     'is_permanent_drop_eligible' => $absentHours >= $maximumAbsenceHours,
                     'presences' => $enrollment->attendanceRecords->where('status', 'present')->count(),
                     'lates' => $enrollment->attendanceRecords->where('status', 'late')->count(),
@@ -1124,18 +1134,18 @@ class FacultyController extends Controller
         $dropConfirmed = $request->boolean('drop_confirmed');
         $enrollment->loadMissing('course.schedules', 'attendanceRecords', 'latestDroppingTransaction');
         $absenceHours = $this->attendanceService->calculateStudentAbsenceHours($enrollment);
-        $dropCycleAbsenceHours = $this->attendanceService->calculateDropCycleAbsenceHours($enrollment);
+        $dropCycleAbsenceCount = $this->attendanceService->calculateDropCycleAbsenceCount($enrollment);
+        $consecutiveAbsences = $this->attendanceService->calculateConsecutiveAbsenceCount($enrollment);
+        $isDropEligible = $this->attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
         $maximumAbsenceHours = $this->attendanceService->maximumAllowableAbsenceHours($enrollment->course);
-        $weeklyDropThresholdHours = $this->attendanceService->weeklyDropThresholdHours($enrollment->course);
 
         try {
             $result = DB::transaction(function () use (
                 $enrollment,
                 $faculty,
                 $absenceHours,
-                $dropCycleAbsenceHours,
+                $isDropEligible,
                 $maximumAbsenceHours,
-                $weeklyDropThresholdHours,
                 $referralType,
                 $dropConfirmed,
                 $instructorReason,
@@ -1162,14 +1172,14 @@ class FacultyController extends Controller
                     return ['status' => 'fourth_drop_requires_confirmation', 'drop' => null];
                 }
 
-                if ($dropCycleAbsenceHours < $weeklyDropThresholdHours && ! $dropConfirmed) {
+                if (! $isDropEligible && ! $dropConfirmed) {
                     return ['status' => 'below_threshold_requires_confirmation', 'drop' => null];
                 }
 
                 $dropType = match (true) {
                     $absenceHours >= $maximumAbsenceHours => DroppingTransaction::TYPE_PERMANENT,
                     $referralType === 'circumstance' => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
-                    $dropCycleAbsenceHours < $weeklyDropThresholdHours => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
+                    ! $isDropEligible => DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL,
                     default => DroppingTransaction::TYPE_WEEKLY_HOURS,
                 };
 
@@ -1203,7 +1213,7 @@ class FacultyController extends Controller
                 [$status, $message] = match ($result['status']) {
                     'drop_limit_reached' => [422, 'This enrollment has reached the '.DroppingTransaction::MAX_SYSTEM_DROP_COUNT.'-drop maximum. No additional drops can be recorded.'],
                     'fourth_drop_requires_confirmation' => [422, 'This is drop number '.(DroppingTransaction::STANDARD_DROP_LIMIT + 1).' and requires explicit faculty discretion confirmation.'],
-                    'below_threshold_requires_confirmation' => [422, 'This drop is below the weekly threshold and requires explicit faculty confirmation.'],
+                    'below_threshold_requires_confirmation' => [422, 'This drop is below the absence thresholds and requires explicit faculty confirmation.'],
                     default => [409, 'This student is already marked as dropped.'],
                 };
 

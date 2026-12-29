@@ -82,19 +82,29 @@ class StudentController extends Controller
                 $enrollment->attendanceRecords->whereIn('status', ['absent', 'late']),
             );
             $dropCycleAbsenceHours = $attendanceService->calculateDropCycleAbsenceHours($enrollment);
+            $dropCycleAbsenceCount = $attendanceService->calculateDropCycleAbsenceCount($enrollment);
+            $consecutiveAbsences = $attendanceService->calculateConsecutiveAbsenceCount($enrollment);
             $maximumAbsenceHours = $attendanceService->maximumAllowableAbsenceHours($enrollment->course);
-            $weeklyDropThresholdHours = $attendanceService->weeklyDropThresholdHours($enrollment->course);
-            $warningThresholdHours = round($weeklyDropThresholdHours * 0.8, 2);
+            $accumulatedDropThresholdAbsences = AttendanceService::ACCUMULATED_DROP_THRESHOLD_ABSENCES;
+            $consecutiveDropThresholdAbsences = AttendanceService::CONSECUTIVE_DROP_THRESHOLD_ABSENCES;
+            $isDropEligible = $attendanceService->isDropEligible($dropCycleAbsenceCount, $consecutiveAbsences);
+            $dropProgress = max(
+                $dropCycleAbsenceCount / $accumulatedDropThresholdAbsences,
+                $consecutiveAbsences / $consecutiveDropThresholdAbsences,
+            );
             $absenceWarning = $absenceHours >= $maximumAbsenceHours
                 ? 'limit_reached'
-                : ($dropCycleAbsenceHours >= $weeklyDropThresholdHours
-                    ? 'weekly_drop_eligible'
-                    : ($dropCycleAbsenceHours >= $warningThresholdHours ? 'approaching_limit' : null));
+                : ($isDropEligible
+                    ? 'drop_eligible'
+                    : ($dropProgress >= 0.8 ? 'approaching_limit' : null));
 
             $enrollment->setAttribute('absence_hours', $absenceHours);
             $enrollment->setAttribute('drop_cycle_absence_hours', $dropCycleAbsenceHours);
+            $enrollment->setAttribute('drop_cycle_absence_count', $dropCycleAbsenceCount);
+            $enrollment->setAttribute('consecutive_absences', $consecutiveAbsences);
             $enrollment->setAttribute('maximum_absence_hours', $maximumAbsenceHours);
-            $enrollment->setAttribute('weekly_drop_threshold_hours', $weeklyDropThresholdHours);
+            $enrollment->setAttribute('accumulated_drop_threshold_absences', $accumulatedDropThresholdAbsences);
+            $enrollment->setAttribute('consecutive_drop_threshold_absences', $consecutiveDropThresholdAbsences);
             $enrollment->setAttribute('absence_warning', $absenceWarning);
         }
 

@@ -103,7 +103,7 @@ class FacultySubjectsSeeder extends Seeder
                 'course_name' => 'Agile Development',
                 'section' => 'IDB1',
                 'hours_per_week' => 5,
-                'total_semester_hours' => 90.00,
+                'weeks_per_semester' => 18,
                 'schedules' => [
                     ['day_of_week' => 'Mon', 'start_time' => '14:00:00', 'end_time' => '17:00:00', 'room' => 'F-404'],
                     ['day_of_week' => 'Fri', 'start_time' => '14:00:00', 'end_time' => '16:00:00', 'room' => 'CL-4'],
@@ -124,7 +124,7 @@ class FacultySubjectsSeeder extends Seeder
                 'course_name' => 'Web Systems and Technologies',
                 'section' => 'IAA1',
                 'hours_per_week' => 4,
-                'total_semester_hours' => 72.00,
+                'weeks_per_semester' => 18,
                 'schedules' => [
                     ['day_of_week' => 'Tue', 'start_time' => '08:30:00', 'end_time' => '10:30:00', 'room' => 'F-301'],
                     ['day_of_week' => 'Thu', 'start_time' => '08:30:00', 'end_time' => '10:30:00', 'room' => 'CL-2'],
@@ -145,7 +145,7 @@ class FacultySubjectsSeeder extends Seeder
                 'course_name' => 'Data Structures and Algorithms',
                 'section' => 'ICA1',
                 'hours_per_week' => 4,
-                'total_semester_hours' => 72.00,
+                'weeks_per_semester' => 18,
                 'schedules' => [
                     ['day_of_week' => 'Wed', 'start_time' => '10:00:00', 'end_time' => '12:00:00', 'room' => 'F-405'],
                     ['day_of_week' => 'Fri', 'start_time' => '10:00:00', 'end_time' => '12:00:00', 'room' => 'F-405'],
@@ -165,7 +165,7 @@ class FacultySubjectsSeeder extends Seeder
                 'course_name' => 'Database Management Systems',
                 'section' => 'IDB2',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54.00,
+                'weeks_per_semester' => 18,
                 'schedules' => [
                     ['day_of_week' => 'Mon', 'start_time' => '09:00:00', 'end_time' => '12:00:00', 'room' => 'CL-5'],
                 ],
@@ -183,7 +183,7 @@ class FacultySubjectsSeeder extends Seeder
                 'course_name' => 'Operating Systems',
                 'section' => 'ICA2',
                 'hours_per_week' => 4,
-                'total_semester_hours' => 72.00,
+                'weeks_per_semester' => 18,
                 'schedules' => [
                     // Two slots on the same day: Monday morning and Monday afternoon
                     ['day_of_week' => 'Mon', 'start_time' => '09:00:00', 'end_time' => '10:00:00', 'room' => 'F-201'],
@@ -211,7 +211,7 @@ class FacultySubjectsSeeder extends Seeder
                     'school_year_id' => $schoolYear->school_year_id,
                     'course_name' => $sData['course_name'],
                     'hours_per_week' => $sData['hours_per_week'],
-                    'total_semester_hours' => $sData['total_semester_hours'],
+                    'weeks_per_semester' => $sData['weeks_per_semester'],
                 ]
             );
 

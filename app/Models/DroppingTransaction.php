@@ -53,7 +53,7 @@ class DroppingTransaction extends Model
         return match ($dropType) {
             self::TYPE_PERMANENT => 'Permanent drop',
             self::TYPE_INSTRUCTOR_REFERRAL => 'Faculty referral',
-            self::TYPE_WEEKLY_HOURS => 'Weekly hours threshold',
+            self::TYPE_WEEKLY_HOURS => 'Absence threshold',
             null, '' => '',
             default => ucfirst(str_replace('_', ' ', $dropType)),
         };

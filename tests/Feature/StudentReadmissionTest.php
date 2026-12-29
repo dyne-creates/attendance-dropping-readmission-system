@@ -1119,7 +1119,7 @@ class StudentReadmissionTest extends TestCase
             'course_name' => 'Introduction to Computing',
             'section' => 'CS1A',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
         CourseSchedule::create([
             'course_id' => $course->course_id,

@@ -357,7 +357,7 @@ class OsaReportTest extends TestCase
             'course_name' => 'Intro to Computer Science',
             'section' => 'CS1A',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
             'is_archived' => false,
         ]);
 
@@ -368,7 +368,7 @@ class OsaReportTest extends TestCase
             'course_name' => 'Discrete Mathematics',
             'section' => 'MATH1',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
             'is_archived' => false,
         ]);
 

@@ -202,7 +202,7 @@ class FacultyCourseArchiveTest extends TestCase
             'course_name' => 'Agile Development',
             'section' => 'IDB1-SD',
             'hours_per_week' => 5,
-            'total_semester_hours' => 90,
+            'weeks_per_semester' => 18,
         ]);
     }
 }

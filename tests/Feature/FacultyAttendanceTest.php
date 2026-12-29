@@ -64,7 +64,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Introduction to Computing',
             'section' => 'CS1A',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54.00,
+            'weeks_per_semester' => 18,
         ]);
 
         CourseSchedule::create([
@@ -129,8 +129,8 @@ class FacultyAttendanceTest extends TestCase
             ->assertSee('@open-attendance-import.window="showImportModal = true"', false);
         $response->assertSee(route('faculty.subjects'));
         $response->assertSee('Student status:')
-            ->assertSee('Green: below weekly threshold')
-            ->assertSee('Yellow: approaching or meeting weekly-hours drop threshold')
+            ->assertSee('Green: below the drop thresholds')
+            ->assertSee('Yellow: approaching or meeting 3-consecutive or 5-accumulated absence threshold')
             ->assertSee('Red: 20% permanent-drop level or already dropped')
             ->assertSee('studentStatusOutline');
     }
@@ -325,7 +325,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Unassigned Biology',
             'section' => 'BIO2A',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $response = $this->actingAs($this->facultyUser)->get(route('faculty.subjects'));
@@ -459,7 +459,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => 'CS 202',
                 'section' => 'CS2A',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54,
+                'weeks_per_semester' => 18,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [
                     [
@@ -515,7 +515,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => 'CS 202',
                 'section' => 'CS2A',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54,
+                'weeks_per_semester' => 18,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [
                     $duplicateSchedule + ['room' => 'CS-201'],
@@ -534,7 +534,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => 'CS 203',
                 'section' => 'CS2B',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54,
+                'weeks_per_semester' => 18,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [$duplicateSchedule],
             ]);
@@ -558,7 +558,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => 'CS 204',
                 'section' => 'CS2C',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54,
+                'weeks_per_semester' => 18,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [[
                     'day_of_week' => 'Mon',
@@ -582,7 +582,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => 'CS 205',
                 'section' => 'CS2D',
                 'hours_per_week' => 3,
-                'total_semester_hours' => 54,
+                'weeks_per_semester' => 18,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [
                     [
@@ -618,7 +618,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => $this->course->subject_code,
                 'section' => $this->course->section,
                 'hours_per_week' => $this->course->hours_per_week,
-                'total_semester_hours' => $this->course->total_semester_hours,
+                'weeks_per_semester' => $this->course->weeks_per_semester,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [
                     [
@@ -660,7 +660,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => $this->course->subject_code,
                 'section' => $this->course->section,
                 'hours_per_week' => $this->course->hours_per_week,
-                'total_semester_hours' => $this->course->total_semester_hours,
+                'weeks_per_semester' => $this->course->weeks_per_semester,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [$duplicateSchedule, $duplicateSchedule],
             ]);
@@ -683,7 +683,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Existing Room Reservation',
             'section' => 'CS2E',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         CourseSchedule::create([
@@ -701,7 +701,7 @@ class FacultyAttendanceTest extends TestCase
                 'subject_code' => $this->course->subject_code,
                 'section' => $this->course->section,
                 'hours_per_week' => $this->course->hours_per_week,
-                'total_semester_hours' => $this->course->total_semester_hours,
+                'weeks_per_semester' => $this->course->weeks_per_semester,
                 'school_year_id' => $this->course->school_year_id,
                 'schedules' => [[
                     'day_of_week' => 'Tue',
@@ -762,7 +762,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Another Subject',
             'section' => 'CS3A',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $response = $this->actingAs($this->facultyUser)
@@ -819,7 +819,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Another Subject',
             'section' => 'CS2F',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $response = $this->actingAs($this->facultyUser)
@@ -858,7 +858,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Another Subject',
             'section' => 'CS2G',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $this->expectException(QueryException::class);
@@ -934,7 +934,7 @@ class FacultyAttendanceTest extends TestCase
             'course_name' => 'Data Structures',
             'section' => 'CS1B',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
         $otherStudentUser = User::factory()->create([
             'name' => 'Jane Smith',
@@ -1275,7 +1275,7 @@ class FacultyAttendanceTest extends TestCase
         ]);
     }
 
-    public function test_faculty_cannot_drop_student_before_one_week_of_absences(): void
+    public function test_faculty_cannot_drop_student_before_attendance_count_thresholds(): void
     {
         AttendanceRecord::create([
             'enrollment_id' => $this->enrollment->enrollment_id,
@@ -1296,7 +1296,7 @@ class FacultyAttendanceTest extends TestCase
             ]);
 
         $response->assertRedirect();
-        $response->assertSessionHas('error', 'This student can be dropped to OSA after reaching 3.00 accumulated absence hours (the course weekly hours); current total is 2.99 hours.');
+        $response->assertSessionHas('error', 'This drop is below the absence thresholds and requires explicit faculty confirmation.');
         $this->assertSame('enrolled', $this->enrollment->fresh()->status);
         $this->assertDatabaseMissing('dropping_transactions', [
             'enrollment_id' => $this->enrollment->enrollment_id,
@@ -1321,37 +1321,64 @@ class FacultyAttendanceTest extends TestCase
         $response = $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]));
 
-        $response->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['is_drop_eligible'] === false);
+        $response->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['is_drop_eligible'] === false
+            && $rows->first()['absence_percentage'] === 2.78
+            && $rows->first()['maximum_absence_hours'] === 10.8
+            && $rows->first()['maximum_absence_percentage'] === 20.0);
         $response->assertSeeText('Absent:');
-        $response->assertSee('2.78', false);
-        $response->assertSee('20.00%', false);
-        $response->assertSee('0 / 100');
         $this->assertSame('enrolled', $this->enrollment->fresh()->status);
     }
 
-    public function test_ajax_attendance_update_reports_drop_eligibility_at_the_twenty_percent_semester_threshold(): void
+    public function test_ajax_attendance_update_reports_twenty_percent_of_semester_hours_times_weeks(): void
     {
+        $absenceEntries = [
+            ['2026-10-05', 1.5],
+            ['2026-10-07', 1.5],
+            ['2026-10-12', 1.5],
+            ['2026-10-14', 1.5],
+            ['2026-10-19', 1.5],
+            ['2026-10-21', 1.5],
+            ['2026-10-26', 1],
+            ['2026-10-28', 1],
+        ];
+
+        foreach ($absenceEntries as [$date, $hoursAbsent]) {
+            AttendanceRecord::create([
+                'enrollment_id' => $this->enrollment->enrollment_id,
+                'recorded_by' => $this->faculty->faculty_id,
+                'schedule_id' => $this->course->schedules()
+                    ->where('day_of_week', Carbon::parse($date)->format('D'))
+                    ->value('schedule_id'),
+                'session_date' => $date,
+                'status' => 'absent',
+                'hours_absent' => $hoursAbsent,
+                'is_out_of_schedule' => false,
+            ]);
+        }
+
         $response = $this->actingAs($this->facultyUser)
             ->postJson(route('faculty.attendance.record'), [
                 'course_id' => $this->course->course_id,
                 'enrollment_id' => $this->enrollment->enrollment_id,
-                'session_date' => '2026-10-05',
-                'status' => 'absent',
-                'hours_absent' => 10.8,
+                'session_date' => '2026-11-02',
+                'schedule_id' => $this->course->schedules()
+                    ->where('day_of_week', 'Mon')
+                    ->value('schedule_id'),
+                'status' => 'present',
                 'grading_period' => 'first_grading',
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('stats.absence_percentage', 20)
+            ->assertJsonPath('stats.absence_percentage', 20.37)
             ->assertJsonPath('stats.maximum_absence_hours', 10.8)
-            ->assertJsonPath('stats.weekly_drop_threshold_hours', 3)
+            ->assertJsonPath('stats.drop_cycle_absence_count', 8)
             ->assertJsonPath('stats.maximum_absence_percentage', 20)
             ->assertJsonPath('stats.is_drop_eligible', true)
             ->assertJsonPath('stats.is_permanent_drop_eligible', true);
         $this->assertSame('enrolled', $this->enrollment->fresh()->status);
     }
 
-    public function test_ajax_attendance_update_reports_weekly_drop_eligibility_before_the_permanent_threshold(): void
+    public function test_ajax_attendance_update_does_not_use_absence_hours_as_the_drop_count_threshold(): void
     {
         $response = $this->actingAs($this->facultyUser)
             ->postJson(route('faculty.attendance.record'), [
@@ -1359,48 +1386,88 @@ class FacultyAttendanceTest extends TestCase
                 'enrollment_id' => $this->enrollment->enrollment_id,
                 'session_date' => '2026-10-05',
                 'status' => 'absent',
-                'hours_absent' => 3,
+                'hours_absent' => 1.5,
                 'grading_period' => 'first_grading',
             ]);
 
         $response->assertOk()
-            ->assertJsonPath('stats.absent_hours', 3)
-            ->assertJsonPath('stats.weekly_drop_threshold_hours', 3)
-            ->assertJsonPath('stats.is_drop_eligible', true)
+            ->assertJsonPath('stats.absent_hours', 1.5)
+            ->assertJsonPath('stats.drop_cycle_absence_count', 1)
+            ->assertJsonPath('stats.consecutive_absences', 1)
+            ->assertJsonPath('stats.is_drop_eligible', false)
             ->assertJsonPath('stats.is_permanent_drop_eligible', false);
         $this->assertSame('enrolled', $this->enrollment->fresh()->status);
     }
 
-    public function test_faculty_can_drop_student_after_accumulated_absences_reach_course_weekly_hours(): void
+    public function test_three_consecutive_absences_enable_faculty_drop_action(): void
     {
-        AttendanceRecord::create([
-            'enrollment_id' => $this->enrollment->enrollment_id,
-            'recorded_by' => $this->faculty->faculty_id,
-            'session_date' => '2026-10-05',
-            'status' => 'absent',
-            'hours_absent' => 3,
-            'is_out_of_schedule' => false,
-        ]);
+        foreach (['2026-10-05', '2026-10-07', '2026-10-12'] as $date) {
+            AttendanceRecord::create([
+                'enrollment_id' => $this->enrollment->enrollment_id,
+                'recorded_by' => $this->faculty->faculty_id,
+                'session_date' => $date,
+                'status' => 'absent',
+                'is_out_of_schedule' => false,
+            ]);
+        }
 
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
-            ->assertSee('Drop student to OSA')
-            ->assertSee('Reason for dropping (required)');
+            ->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['drop_cycle_absence_count'] === 3.0
+                && $rows->first()['consecutive_absences'] === 3
+                && $rows->first()['is_drop_eligible']);
 
-        $response = $this->actingAs($this->facultyUser)
+        $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [
-                'instructor_reason' => 'The student reached the weekly absence threshold.',
-            ]);
+                'instructor_reason' => 'The student reached three consecutive scheduled absences.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
-        $response->assertRedirect();
-        $response->assertSessionHas('success');
+        $this->assertSame('dropped', $this->enrollment->fresh()->status);
+    }
+
+    public function test_five_accumulated_absences_enable_faculty_drop_action(): void
+    {
+        foreach ([
+            ['2026-10-05', 'absent'],
+            ['2026-10-07', 'present'],
+            ['2026-10-12', 'absent'],
+            ['2026-10-14', 'present'],
+            ['2026-10-19', 'absent'],
+            ['2026-10-21', 'present'],
+            ['2026-10-26', 'absent'],
+            ['2026-10-28', 'present'],
+            ['2026-11-02', 'absent'],
+        ] as [$date, $status]) {
+            AttendanceRecord::create([
+                'enrollment_id' => $this->enrollment->enrollment_id,
+                'recorded_by' => $this->faculty->faculty_id,
+                'session_date' => $date,
+                'status' => $status,
+                'is_out_of_schedule' => false,
+            ]);
+        }
+
+        $this->actingAs($this->facultyUser)
+            ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
+            ->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['drop_cycle_absence_count'] === 5.0
+                && $rows->first()['consecutive_absences'] === 1
+                && $rows->first()['is_drop_eligible']);
+
+        $this->actingAs($this->facultyUser)
+            ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'instructor_reason' => 'The student reached five accumulated absences.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertSame('dropped', $this->enrollment->fresh()->status);
         $this->assertDatabaseHas('dropping_transactions', [
             'enrollment_id' => $this->enrollment->enrollment_id,
             'dropped_by' => $this->faculty->faculty_id,
             'drop_type' => DroppingTransaction::TYPE_WEEKLY_HOURS,
-            'instructor_reason' => 'The student reached the weekly absence threshold.',
+            'instructor_reason' => 'The student reached five accumulated absences.',
         ]);
         $this->assertDatabaseHas('notifications', [
             'student_id' => $this->student->student_id,
@@ -1408,7 +1475,7 @@ class FacultyAttendanceTest extends TestCase
         ]);
     }
 
-    public function test_three_lates_equal_one_absence_and_accumulated_weekly_hours_enable_dropping(): void
+    public function test_three_lates_count_as_one_absence_and_fifteen_lates_reach_the_drop_threshold(): void
     {
         $this->course->update(['hours_per_week' => 5]);
         $this->course->schedules()->update(['end_time' => '11:00:00']);
@@ -1420,6 +1487,15 @@ class FacultyAttendanceTest extends TestCase
             '2026-10-14',
             '2026-10-19',
             '2026-10-21',
+            '2026-10-26',
+            '2026-10-28',
+            '2026-11-02',
+            '2026-11-04',
+            '2026-11-09',
+            '2026-11-11',
+            '2026-11-16',
+            '2026-11-18',
+            '2026-11-23',
         ];
 
         foreach (array_slice($lateDates, 0, 3) as $index => $date) {
@@ -1436,7 +1512,7 @@ class FacultyAttendanceTest extends TestCase
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
             ->assertViewHas('enrollmentRows', function ($rows): bool {
                 $this->assertSame(2.5, $rows->first()['absent_hours']);
-                $this->assertSame(5.0, $rows->first()['weekly_drop_threshold_hours']);
+                $this->assertSame(1.0, $rows->first()['drop_cycle_absence_count']);
                 $this->assertFalse($rows->first()['is_drop_eligible']);
 
                 return true;
@@ -1455,8 +1531,9 @@ class FacultyAttendanceTest extends TestCase
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
             ->assertViewHas('enrollmentRows', function ($rows): bool {
-                $this->assertSame(5.0, $rows->first()['absent_hours']);
-                $this->assertSame(5.0, $rows->first()['weekly_drop_threshold_hours']);
+                $this->assertSame(12.5, $rows->first()['absent_hours']);
+                $this->assertSame(5.0, $rows->first()['drop_cycle_absence_count']);
+                $this->assertSame(0, $rows->first()['consecutive_absences']);
                 $this->assertTrue($rows->first()['is_drop_eligible']);
 
                 return true;
@@ -1464,7 +1541,7 @@ class FacultyAttendanceTest extends TestCase
 
         $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [
-                'instructor_reason' => 'The student reached the weekly absence threshold.',
+                'instructor_reason' => 'The student accumulated five absence-equivalents from late marks.',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -1473,7 +1550,7 @@ class FacultyAttendanceTest extends TestCase
         $this->assertDatabaseHas('dropping_transactions', [
             'enrollment_id' => $this->enrollment->enrollment_id,
             'drop_type' => DroppingTransaction::TYPE_WEEKLY_HOURS,
-            'absence_hours_at_drop' => 5,
+            'absence_hours_at_drop' => 12.5,
         ]);
     }
 
@@ -1481,14 +1558,15 @@ class FacultyAttendanceTest extends TestCase
     {
         $this->createOsaProcessedDrop($this->enrollment, ReadmissionRequest::OUTCOME_NOT_EXCUSED);
         $this->createOsaProcessedDrop($this->enrollment, ReadmissionRequest::OUTCOME_NOT_EXCUSED);
-        AttendanceRecord::create([
-            'enrollment_id' => $this->enrollment->enrollment_id,
-            'recorded_by' => $this->faculty->faculty_id,
-            'session_date' => '2026-10-05',
-            'status' => 'absent',
-            'hours_absent' => 6,
-            'is_out_of_schedule' => false,
-        ]);
+        foreach (['2026-10-05', '2026-10-07', '2026-10-12'] as $date) {
+            AttendanceRecord::create([
+                'enrollment_id' => $this->enrollment->enrollment_id,
+                'recorded_by' => $this->faculty->faculty_id,
+                'session_date' => $date,
+                'status' => 'absent',
+                'is_out_of_schedule' => false,
+            ]);
+        }
 
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', [
@@ -1497,12 +1575,11 @@ class FacultyAttendanceTest extends TestCase
                 'tab' => 'meeting',
             ]))
             ->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['drop_count'] === 2
-                && $rows->first()['is_drop_eligible'])
-            ->assertSee('Drop student to OSA');
+                && $rows->first()['is_drop_eligible']);
 
         $response = $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [
-                'instructor_reason' => 'The student reached the weekly absence threshold.',
+                'instructor_reason' => 'The student reached three consecutive scheduled absences.',
             ]);
 
         $response->assertRedirect()->assertSessionHas('success');
@@ -1619,18 +1696,33 @@ class FacultyAttendanceTest extends TestCase
 
     public function test_faculty_marks_drop_as_permanent_at_twenty_percent_but_osa_can_review_readmission(): void
     {
-        AttendanceRecord::create([
-            'enrollment_id' => $this->enrollment->enrollment_id,
-            'recorded_by' => $this->faculty->faculty_id,
-            'session_date' => '2026-10-05',
-            'status' => 'absent',
-            'hours_absent' => 10.8,
-            'is_out_of_schedule' => false,
-        ]);
+        foreach ([
+            ['2026-10-05', 1.5],
+            ['2026-10-07', 1.5],
+            ['2026-10-12', 1.5],
+            ['2026-10-14', 1.5],
+            ['2026-10-19', 1.5],
+            ['2026-10-21', 1.5],
+            ['2026-10-26', 1],
+            ['2026-10-28', 1],
+        ] as [$date, $hoursAbsent]) {
+            AttendanceRecord::create([
+                'enrollment_id' => $this->enrollment->enrollment_id,
+                'recorded_by' => $this->faculty->faculty_id,
+                'schedule_id' => $this->course->schedules()
+                    ->where('day_of_week', Carbon::parse($date)->format('D'))
+                    ->value('schedule_id'),
+                'session_date' => $date,
+                'status' => 'absent',
+                'hours_absent' => $hoursAbsent,
+                'is_out_of_schedule' => false,
+            ]);
+        }
 
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
-            ->assertSee('Permanent drop to OSA');
+            ->assertViewHas('enrollmentRows', fn ($rows): bool => $rows->first()['is_permanent_drop_eligible']
+                && $rows->first()['maximum_absence_hours'] === 10.8);
 
         $response = $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [

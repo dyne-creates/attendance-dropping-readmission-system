@@ -44,7 +44,7 @@
                     Imported students can sign in with their University Google account. Existing students are matched by student ID.
                 </p>
                 <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Schedule hours are used to calculate weekly hours; total semester hours use the app's 18-week convention.
+                    Imported class lists default to 18 weeks per semester; course hours are calculated from the schedule.
                     A missing First Semester 2026–2027 term is created using August 10–December 18, 2026.
                 </p>
             </section>

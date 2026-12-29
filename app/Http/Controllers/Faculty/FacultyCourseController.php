@@ -48,7 +48,7 @@ class FacultyCourseController extends Controller
             'subject_code' => ['required', 'string', 'max:50'],
             'section' => ['required', 'string', 'max:50'],
             'hours_per_week' => ['required', 'integer', 'min:1', 'max:40'],
-            'total_semester_hours' => ['required', 'numeric', 'min:1', 'max:999'],
+            'weeks_per_semester' => ['required', 'integer', 'min:1', 'max:52'],
             'school_year_id' => ['required', 'integer', 'exists:school_years,school_year_id'],
             'schedules' => ['nullable', 'array'],
             'schedules.*.day_of_week' => ['required_with:schedules', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
@@ -68,7 +68,7 @@ class FacultyCourseController extends Controller
                     'subject_code' => $validated['subject_code'],
                     'section' => $validated['section'],
                     'hours_per_week' => $validated['hours_per_week'],
-                    'total_semester_hours' => $validated['total_semester_hours'],
+                    'weeks_per_semester' => $validated['weeks_per_semester'],
                 ]);
 
                 foreach ($validated['schedules'] ?? [] as $slot) {
@@ -212,7 +212,7 @@ class FacultyCourseController extends Controller
      *     semester: string,
      *     department: string,
      *     hours_per_week: int,
-     *     total_semester_hours: int,
+     *     weeks_per_semester: int,
      *     schedules: array<int, array{day_of_week: string, start_time: string, end_time: string, room: string}>,
      *     students: array<int, array{student_number: string, first_name: string, last_name: string, program: string, year_level: int, email: string, row: int}>
      * }  $classList
@@ -319,7 +319,7 @@ class FacultyCourseController extends Controller
                 'subject_code' => $classList['subject_code'],
                 'section' => $classList['section'],
                 'hours_per_week' => $classList['hours_per_week'],
-                'total_semester_hours' => $classList['total_semester_hours'],
+                'weeks_per_semester' => $classList['weeks_per_semester'],
             ]);
 
             foreach ($classList['schedules'] as $schedule) {
@@ -474,7 +474,7 @@ class FacultyCourseController extends Controller
             'subject_code' => ['required', 'string', 'max:50'],
             'section' => ['required', 'string', 'max:50'],
             'hours_per_week' => ['required', 'integer', 'min:1', 'max:40'],
-            'total_semester_hours' => ['required', 'numeric', 'min:1', 'max:999'],
+            'weeks_per_semester' => ['required', 'integer', 'min:1', 'max:52'],
             'school_year_id' => ['required', 'integer', 'exists:school_years,school_year_id'],
             'schedules' => ['nullable', 'array'],
             'schedules.*.day_of_week' => ['required_with:schedules', 'string', 'in:Mon,Tue,Wed,Thu,Fri,Sat,Sun'],
@@ -493,7 +493,7 @@ class FacultyCourseController extends Controller
                     'subject_code' => $validated['subject_code'],
                     'section' => $validated['section'],
                     'hours_per_week' => $validated['hours_per_week'],
-                    'total_semester_hours' => $validated['total_semester_hours'],
+                    'weeks_per_semester' => $validated['weeks_per_semester'],
                 ]);
 
                 // Replace all schedule slots with the new set

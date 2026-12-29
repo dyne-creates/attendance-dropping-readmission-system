@@ -140,7 +140,7 @@
                             can sign in with their University Google account. Existing students are matched by student ID.
                         </p>
                         <p class="text-xs muted">
-                            Schedule hours are used to calculate weekly hours; semester hours use the app's 18-week convention.
+                            Imported class lists default to 18 weeks per semester; you can update the course length when needed.
                         </p>
                     </div>
 

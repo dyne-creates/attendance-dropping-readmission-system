@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AttendanceRecord;
 use App\Models\Course;
 use App\Models\CourseSchedule;
+use App\Models\DroppingTransaction;
 use App\Models\Enrollment;
 use App\Models\FacultyMember;
 use App\Models\SchoolYear;
@@ -17,29 +18,132 @@ class StudentAttendanceWarningTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_dashboard_warns_as_student_approaches_three_hour_drop_threshold(): void
+    public function test_dashboard_warns_as_student_approaches_attendance_drop_thresholds(): void
     {
         [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
 
-        foreach (['2026-10-05', '2026-10-07'] as $date) {
+        foreach ([
+            ['2026-10-05', 'absent'],
+            ['2026-10-07', 'present'],
+            ['2026-10-12', 'absent'],
+            ['2026-10-14', 'present'],
+            ['2026-10-19', 'absent'],
+            ['2026-10-21', 'absent'],
+        ] as [$date, $status]) {
             AttendanceRecord::create([
                 'enrollment_id' => $enrollment->enrollment_id,
                 'recorded_by' => $faculty->faculty_id,
                 'session_date' => $date,
                 'grading_period' => 'first_grading',
-                'status' => 'absent',
-                'hours_absent' => 1.25,
+                'status' => $status,
+                'hours_absent' => $status === 'absent' ? 1.25 : null,
             ]);
         }
 
         $response = $this->actingAs($user)->get(route('student.dashboard'));
 
-        $response->assertSee('Approaching the 3.00-hour weekly drop threshold (3 lates = 1 absence)')
-            ->assertSee('2.50 of')
-            ->assertSee('3.00 absence-equivalent hours');
+        $response->assertSee('Drop threshold progress:')
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->absence_warning === 'approaching_limit'
+                && $enrollments->first()->consecutive_absences === 2);
         $response->assertSee('aria-label="Drop threshold progress"', false);
         $response->assertSee('Absence warning');
         $response->assertSee('ring-amber-500/60');
+    }
+
+    public function test_three_consecutive_scheduled_absences_make_student_eligible_for_faculty_referral(): void
+    {
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
+
+        foreach (['2026-10-05', '2026-10-07', '2026-10-12'] as $date) {
+            AttendanceRecord::create([
+                'enrollment_id' => $enrollment->enrollment_id,
+                'recorded_by' => $faculty->faculty_id,
+                'session_date' => $date,
+                'status' => 'absent',
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertSee('At least one drop threshold has been met:')
+            ->assertSee('You will not be dropped automatically.')
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->absence_warning === 'drop_eligible');
+
+        $this->assertSame('enrolled', $enrollment->fresh()->status);
+    }
+
+    public function test_late_marks_break_the_consecutive_absence_streak(): void
+    {
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
+
+        foreach ([
+            ['2026-10-05', 'absent'],
+            ['2026-10-07', 'absent'],
+            ['2026-10-12', 'late'],
+            ['2026-10-14', 'absent'],
+        ] as [$date, $status]) {
+            AttendanceRecord::create([
+                'enrollment_id' => $enrollment->enrollment_id,
+                'recorded_by' => $faculty->faculty_id,
+                'session_date' => $date,
+                'status' => $status,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->drop_cycle_absence_count === 3.33
+                && $enrollments->first()->consecutive_absences === 2
+                && $enrollments->first()->absence_warning === null);
+    }
+
+    public function test_out_of_schedule_absences_do_not_form_a_consecutive_streak(): void
+    {
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
+
+        foreach (['2026-10-06', '2026-10-08', '2026-10-09'] as $date) {
+            AttendanceRecord::create([
+                'enrollment_id' => $enrollment->enrollment_id,
+                'recorded_by' => $faculty->faculty_id,
+                'session_date' => $date,
+                'status' => 'absent',
+                'is_out_of_schedule' => true,
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->drop_cycle_absence_count === 3.0
+                && $enrollments->first()->consecutive_absences === 0
+                && $enrollments->first()->absence_warning === null);
+    }
+
+    public function test_drop_thresholds_restart_after_the_latest_drop(): void
+    {
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
+
+        foreach (['2026-10-05', '2026-10-07', '2026-10-12', '2026-10-14', '2026-10-19'] as $date) {
+            AttendanceRecord::create([
+                'enrollment_id' => $enrollment->enrollment_id,
+                'recorded_by' => $faculty->faculty_id,
+                'session_date' => $date,
+                'status' => 'absent',
+            ]);
+        }
+
+        DroppingTransaction::create([
+            'enrollment_id' => $enrollment->enrollment_id,
+            'dropped_by' => $faculty->faculty_id,
+            'absence_hours_at_drop' => 4.5,
+            'sequence_in_cycle' => 1,
+            'drop_date' => '2026-10-12',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('student.dashboard'))
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->drop_cycle_absence_count === 2.0
+                && $enrollments->first()->consecutive_absences === 2
+                && $enrollments->first()->absence_warning === null);
     }
 
     public function test_dashboard_converts_three_lates_to_one_absence_equivalent(): void
@@ -58,9 +162,10 @@ class StudentAttendanceWarningTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('student.dashboard'))
-            ->assertDontSee('Approaching the 3.00-hour weekly drop threshold')
+            ->assertDontSee('Drop threshold progress:')
             ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->absence_hours === 2.5
-                && $enrollments->first()->weekly_drop_threshold_hours === 5.0);
+                && $enrollments->first()->drop_cycle_absence_count === 1.0
+                && $enrollments->first()->absence_warning === null);
     }
 
     public function test_dashboard_shows_critical_warning_when_maximum_absence_hours_are_reached(): void
@@ -97,29 +202,40 @@ class StudentAttendanceWarningTest extends TestCase
         $this->assertSame('enrolled', $enrollment->fresh()->status);
     }
 
-    public function test_lab_course_uses_its_accumulated_weekly_hours_as_the_drop_threshold(): void
+    public function test_five_accumulated_absences_trigger_drop_eligibility_even_when_streak_is_broken(): void
     {
-        [$user, $faculty, $enrollment] = $this->createStudentEnrollment(5);
+        [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
 
-        foreach (['2026-10-05', '2026-10-07', '2026-10-12', '2026-10-14', '2026-10-19', '2026-10-21'] as $date) {
+        foreach ([
+            ['2026-10-05', 'absent'],
+            ['2026-10-07', 'present'],
+            ['2026-10-12', 'absent'],
+            ['2026-10-14', 'present'],
+            ['2026-10-19', 'absent'],
+            ['2026-10-21', 'present'],
+            ['2026-10-26', 'absent'],
+            ['2026-10-28', 'present'],
+            ['2026-11-02', 'absent'],
+        ] as [$date, $status]) {
             AttendanceRecord::create([
                 'enrollment_id' => $enrollment->enrollment_id,
                 'recorded_by' => $faculty->faculty_id,
                 'session_date' => $date,
                 'grading_period' => 'first_grading',
-                'status' => 'absent',
+                'status' => $status,
             ]);
         }
 
         $response = $this->actingAs($user)->get(route('student.dashboard'));
 
-        $response->assertSee('Weekly drop threshold reached (3 lates = 1 absence)')
-            ->assertSee('15.00 of')
-            ->assertSee('5.00 absence-equivalent hours')
+        $response->assertSee('At least one drop threshold has been met:')
+            ->assertSee('5.00 accumulated absences')
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->consecutive_absences === 1
+                && $enrollments->first()->drop_cycle_absence_count === 5.0)
             ->assertDontSee('Permanent-drop level reached');
     }
 
-    public function test_drop_threshold_uses_the_course_hours_per_week(): void
+    public function test_single_long_absence_does_not_meet_the_attendance_count_threshold(): void
     {
         [$user, $faculty, $enrollment] = $this->createStudentEnrollment(5);
         AttendanceRecord::create([
@@ -133,35 +249,41 @@ class StudentAttendanceWarningTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('student.dashboard'));
 
-        $response->assertSee('Weekly drop threshold reached (3 lates = 1 absence)')
-            ->assertSee('5.00 of')
-            ->assertSee('5.00 absence-equivalent hours')
-            ->assertDontSee('Permanent-drop level reached');
-        $response->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->weekly_drop_threshold_hours === 5.0
-            && $enrollments->first()->absence_warning === 'weekly_drop_eligible');
+        $response->assertDontSee('At least one drop threshold has been met')
+            ->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->drop_cycle_absence_count === 1.0
+                && $enrollments->first()->absence_warning === null);
         $this->assertSame('enrolled', $enrollment->fresh()->status);
     }
 
-    public function test_permanent_drop_threshold_uses_the_course_total_semester_hours(): void
+    public function test_permanent_drop_threshold_uses_twenty_percent_of_weekly_hours_times_weeks_per_semester(): void
     {
         [$user, $faculty, $enrollment] = $this->createStudentEnrollment();
-        $enrollment->course->update(['total_semester_hours' => 60]);
-        AttendanceRecord::create([
-            'enrollment_id' => $enrollment->enrollment_id,
-            'recorded_by' => $faculty->faculty_id,
-            'session_date' => '2026-10-05',
-            'grading_period' => 'first_grading',
-            'status' => 'absent',
-            'hours_absent' => 11.9,
-        ]);
+        $enrollment->course->update(['weeks_per_semester' => 20]);
+        foreach ([
+            ['2026-10-05', 'absent'],
+            ['2026-10-07', 'present'],
+            ['2026-10-12', 'absent'],
+            ['2026-10-14', 'present'],
+            ['2026-10-19', 'absent'],
+            ['2026-10-21', 'present'],
+            ['2026-10-26', 'absent'],
+        ] as [$date, $status]) {
+            AttendanceRecord::create([
+                'enrollment_id' => $enrollment->enrollment_id,
+                'recorded_by' => $faculty->faculty_id,
+                'session_date' => $date,
+                'grading_period' => 'first_grading',
+                'status' => $status,
+                'hours_absent' => $status === 'absent' ? 2.975 : null,
+            ]);
+        }
 
         $response = $this->actingAs($user)->get(route('student.dashboard'));
 
-        $response->assertSee('11.90 of')
-            ->assertSee('3.00 absence-equivalent hours')
-            ->assertDontSee('Permanent-drop level reached')
+        $response->assertDontSee('Permanent-drop level reached')
             ->assertSee('ring-amber-500/60');
-        $response->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->maximum_absence_hours === 12.0);
+        $response->assertViewHas('enrollments', fn ($enrollments): bool => $enrollments->first()->absence_hours === 11.9
+            && $enrollments->first()->maximum_absence_hours === 12.0);
         $this->assertSame('enrolled', $enrollment->fresh()->status);
     }
 
@@ -236,7 +358,7 @@ class StudentAttendanceWarningTest extends TestCase
             'course_name' => 'Introduction to Computing',
             'section' => 'CS1A',
             'hours_per_week' => $hoursPerWeek,
-            'total_semester_hours' => $hoursPerWeek * 18,
+            'weeks_per_semester' => 18,
         ]);
 
         CourseSchedule::create([

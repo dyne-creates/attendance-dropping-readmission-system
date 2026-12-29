@@ -49,20 +49,21 @@
                             $latestDropReason = match ($enrollment->latest_drop?->drop_type) {
                                 \App\Models\DroppingTransaction::TYPE_PERMANENT => 'Absence hours reached the permanent-drop threshold.',
                                 \App\Models\DroppingTransaction::TYPE_INSTRUCTOR_REFERRAL => 'The faculty member referred the case to OSA.',
-                                \App\Models\DroppingTransaction::TYPE_WEEKLY_HOURS => 'The weekly absence-hours threshold was reached.',
+                                \App\Models\DroppingTransaction::TYPE_WEEKLY_HOURS => 'The 3-consecutive or 5-accumulated absence threshold was reached.',
                                 default => 'No dropping reason was recorded.',
                             };
                             $statusOutlineClass = $enrollment->status === 'dropped' || $enrollment->absence_warning === 'limit_reached'
                                 ? 'ring-rose-500/60'
-                                : (in_array($enrollment->absence_warning, ['approaching_limit', 'weekly_drop_eligible'], true)
+                                : (in_array($enrollment->absence_warning, ['approaching_limit', 'drop_eligible'], true)
                                     ? 'ring-amber-500/60'
                                     : 'ring-emerald-500/60');
-                            $weeklyAbsenceProgress = $enrollment->weekly_drop_threshold_hours > 0
-                                ? min(100, ($enrollment->drop_cycle_absence_hours / $enrollment->weekly_drop_threshold_hours) * 100)
-                                : 0;
-                            $weeklyProgressTone = $weeklyAbsenceProgress >= 100
+                            $dropThresholdProgress = min(100, max(
+                                ($enrollment->drop_cycle_absence_count / $enrollment->accumulated_drop_threshold_absences) * 100,
+                                ($enrollment->consecutive_absences / $enrollment->consecutive_drop_threshold_absences) * 100,
+                            ));
+                            $dropThresholdProgressTone = $dropThresholdProgress >= 100
                                 ? 'progress-bad'
-                                : ($weeklyAbsenceProgress >= 80 ? 'progress-warn' : '');
+                                : ($dropThresholdProgress >= 80 ? 'progress-warn' : '');
                         @endphp
 
                         <details @class(['card disclosure overflow-hidden ring-1 ring-inset', $statusOutlineClass])>
@@ -88,7 +89,7 @@
                                             @endif
                                             @if ($enrollment->absence_warning === 'approaching_limit')
                                                 <span class="badge badge-warning">Absence warning</span>
-                                            @elseif ($enrollment->absence_warning === 'weekly_drop_eligible')
+                                            @elseif ($enrollment->absence_warning === 'drop_eligible')
                                                 <span class="badge badge-warning">Eligible for faculty referral to OSA</span>
                                             @elseif ($enrollment->absence_warning === 'limit_reached')
                                                 <span class="badge badge-danger">Permanent-drop level reached</span>
@@ -149,24 +150,22 @@
 
                                 @if ($enrollment->absence_warning === 'approaching_limit')
                                     <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" role="status">
-                                        Approaching the {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }}-hour weekly drop threshold (3 lates = 1 absence):
-                                        {{ number_format($enrollment->drop_cycle_absence_hours, 2) }} of
-                                        {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }} absence-equivalent hours.
+                                        Drop threshold progress: {{ number_format($enrollment->drop_cycle_absence_count, 2) }} of 5 accumulated absences;
+                                        {{ $enrollment->consecutive_absences }} of 3 consecutive absences. Three late marks count as one accumulated absence.
                                         <div class="progress mt-3 h-2"
                                              role="progressbar"
                                              aria-label="Drop threshold progress"
                                              aria-valuemin="0"
                                              aria-valuemax="100"
-                                             aria-valuenow="{{ round($weeklyAbsenceProgress) }}">
-                                            <div class="progress-bar {{ $weeklyProgressTone }}"
-                                                 style="width: {{ $weeklyAbsenceProgress }}%"></div>
+                                             aria-valuenow="{{ round($dropThresholdProgress) }}">
+                                            <div class="progress-bar {{ $dropThresholdProgressTone }}"
+                                                 style="width: {{ $dropThresholdProgress }}%"></div>
                                         </div>
                                     </div>
-                                @elseif ($enrollment->absence_warning === 'weekly_drop_eligible')
+                                @elseif ($enrollment->absence_warning === 'drop_eligible')
                                     <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200" role="status">
-                                        Weekly drop threshold reached (3 lates = 1 absence):
-                                        {{ number_format($enrollment->drop_cycle_absence_hours, 2) }} of
-                                        {{ number_format($enrollment->weekly_drop_threshold_hours, 2) }} absence-equivalent hours.
+                                        At least one drop threshold has been met: {{ $enrollment->consecutive_absences }} consecutive absences;
+                                        {{ number_format($enrollment->drop_cycle_absence_count, 2) }} accumulated absences (3 lates = 1 accumulated absence).
                                         Your faculty member may drop and refer you to OSA for readmission review.
                                         You will not be dropped automatically.
                                         <div class="progress mt-3 h-2"
@@ -174,9 +173,9 @@
                                              aria-label="Drop threshold progress"
                                              aria-valuemin="0"
                                              aria-valuemax="100"
-                                             aria-valuenow="{{ round($weeklyAbsenceProgress) }}">
-                                            <div class="progress-bar {{ $weeklyProgressTone }}"
-                                                 style="width: {{ $weeklyAbsenceProgress }}%"></div>
+                                             aria-valuenow="{{ round($dropThresholdProgress) }}">
+                                            <div class="progress-bar {{ $dropThresholdProgressTone }}"
+                                                 style="width: {{ $dropThresholdProgress }}%"></div>
                                         </div>
                                     </div>
                                 @elseif ($enrollment->absence_warning === 'limit_reached')
@@ -184,7 +183,7 @@
                                         Permanent-drop level reached at 20% of semester hours:
                                         {{ number_format($enrollment->absence_hours, 2) }} of
                                         {{ number_format($enrollment->maximum_absence_hours, 2) }} allowable hours used
-                                        (20% of total semester hours). Your faculty member may mark a permanent drop
+                                        (20% of hours per week × weeks per semester). Your faculty member may mark a permanent drop
                                         and refer you to OSA. OSA may still review and approve a readmission request.
                                         You will not be dropped automatically.
                                     </p>

@@ -57,7 +57,7 @@ class FacultyCourseDeletionTest extends TestCase
             'subject_code' => 'CS401',
             'section' => 'A1',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $schedule1 = CourseSchedule::create([
@@ -96,7 +96,7 @@ class FacultyCourseDeletionTest extends TestCase
             'subject_code' => 'CS202',
             'section' => 'B2',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $schedule = CourseSchedule::create([
@@ -162,7 +162,7 @@ class FacultyCourseDeletionTest extends TestCase
             'subject_code' => 'MATH101',
             'section' => 'M1',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $response = $this->actingAs($this->facultyUser)
@@ -181,7 +181,7 @@ class FacultyCourseDeletionTest extends TestCase
             'subject_code' => 'CS301',
             'section' => 'O1',
             'hours_per_week' => 3,
-            'total_semester_hours' => 54,
+            'weeks_per_semester' => 18,
         ]);
 
         $studentUser = User::factory()->create();

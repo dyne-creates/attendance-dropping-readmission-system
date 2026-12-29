@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Course;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
@@ -18,7 +19,7 @@ class SubjectClassListImportService
      *     semester: string,
      *     department: string,
      *     hours_per_week: int,
-     *     total_semester_hours: int,
+     *     weeks_per_semester: int,
      *     schedules: array<int, array{day_of_week: string, start_time: string, end_time: string, room: string}>,
      *     students: array<int, array{student_number: string, first_name: string, last_name: string, program: string, year_level: int, email: string, row: int}>
      * }
@@ -48,7 +49,7 @@ class SubjectClassListImportService
             ...$course,
             'department' => $this->parseDepartment($metadata),
             'hours_per_week' => $hoursPerWeek,
-            'total_semester_hours' => $hoursPerWeek * 18,
+            'weeks_per_semester' => Course::DEFAULT_WEEKS_PER_SEMESTER,
             'schedules' => $schedule,
             'students' => $students,
         ];

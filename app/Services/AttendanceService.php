@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AttendanceRecord;
 use App\Models\Course;
+use App\Models\CourseSchedule;
 use App\Models\Enrollment;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -11,6 +12,10 @@ use Illuminate\Database\Eloquent\Collection;
 
 class AttendanceService
 {
+    public const ACCUMULATED_DROP_THRESHOLD_ABSENCES = 5;
+
+    public const CONSECUTIVE_DROP_THRESHOLD_ABSENCES = 3;
+
     private const MAXIMUM_ABSENCE_PERCENTAGE = 0.20;
 
     /**
@@ -66,35 +71,74 @@ class AttendanceService
     }
 
     /**
-     * Calculate absence-equivalent hours since the latest drop for the next weekly drop threshold.
+     * Calculate absence-equivalent hours since the latest drop.
      */
     public function calculateDropCycleAbsenceHours(Enrollment $enrollment): float
     {
-        $attendanceRecords = $enrollment->relationLoaded('attendanceRecords')
-            ? $enrollment->attendanceRecords
-            : $enrollment->attendanceRecords()->get();
-
-        $latestDrop = $enrollment->relationLoaded('latestDroppingTransaction')
-            ? $enrollment->latestDroppingTransaction
-            : ($enrollment->relationLoaded('droppingTransactions')
-                ? $enrollment->droppingTransactions->sortByDesc('drop_id')->first()
-                : $enrollment->latestDroppingTransaction()->first());
-
-        if ($latestDrop?->drop_date !== null) {
-            $attendanceRecords = $attendanceRecords->filter(
-                fn (AttendanceRecord $record): bool => Carbon::parse($record->session_date)
-                    ->isAfter($latestDrop->drop_date)
-            );
-        }
-
         $course = $enrollment->relationLoaded('course')
             ? $enrollment->course
             : $enrollment->course()->with('schedules')->firstOrFail();
 
         return $this->calculateAbsenceHours(
             $course,
-            $attendanceRecords->whereIn('status', ['absent', 'late']),
+            $this->dropCycleAttendanceRecords($enrollment)->whereIn('status', ['absent', 'late']),
         );
+    }
+
+    /**
+     * Count absences since the latest drop, with three late marks counting as one absence.
+     */
+    public function calculateDropCycleAbsenceCount(Enrollment $enrollment): float
+    {
+        $attendanceRecords = $this->dropCycleAttendanceRecords($enrollment);
+        $absences = $attendanceRecords->where('status', 'absent')->count();
+        $lateAbsences = $attendanceRecords->where('status', 'late')->count() / 3;
+
+        return round($absences + $lateAbsences, 2);
+    }
+
+    /**
+     * Find the longest run of consecutive scheduled sessions marked absent since the latest drop.
+     */
+    public function calculateConsecutiveAbsenceCount(Enrollment $enrollment): int
+    {
+        $course = $enrollment->relationLoaded('course')
+            ? $enrollment->course
+            : $enrollment->course()->with('schedules')->firstOrFail();
+
+        if (! $course->relationLoaded('schedules')) {
+            $course->load('schedules');
+        }
+
+        $scheduleStartTimes = $course->schedules->mapWithKeys(
+            fn (CourseSchedule $schedule): array => [(string) $schedule->schedule_id => (string) $schedule->start_time],
+        );
+        $attendanceRecords = $this->dropCycleAttendanceRecords($enrollment)
+            ->reject(fn (AttendanceRecord $record): bool => (bool) $record->is_out_of_schedule)
+            ->sortBy(fn (AttendanceRecord $record): string => implode('|', [
+                Carbon::parse($record->session_date)->toDateString(),
+                $scheduleStartTimes->get((string) $record->schedule_id, '00:00:00'),
+                str_pad((string) $record->attendance_id, 12, '0', STR_PAD_LEFT),
+            ]));
+
+        $currentStreak = 0;
+        $longestStreak = 0;
+
+        foreach ($attendanceRecords as $record) {
+            $currentStreak = $record->status === 'absent' ? $currentStreak + 1 : 0;
+            $longestStreak = max($longestStreak, $currentStreak);
+        }
+
+        return $longestStreak;
+    }
+
+    /**
+     * Determine whether either attendance drop threshold has been met in the current cycle.
+     */
+    public function isDropEligible(float $dropCycleAbsenceCount, int $consecutiveAbsences): bool
+    {
+        return $consecutiveAbsences >= self::CONSECUTIVE_DROP_THRESHOLD_ABSENCES
+            || $dropCycleAbsenceCount >= self::ACCUMULATED_DROP_THRESHOLD_ABSENCES;
     }
 
     /**
@@ -154,20 +198,17 @@ class AttendanceService
         return round(($earned / $possible) * 100, 2);
     }
 
-    /**
-     * Calculate the 20% semester absence threshold for a course.
-     */
-    public function maximumAllowableAbsenceHours(Course $course): float
+    public function totalSemesterHours(Course $course): float
     {
-        return round((float) $course->total_semester_hours * self::MAXIMUM_ABSENCE_PERCENTAGE, 2);
+        return (float) $course->hours_per_week * (int) $course->weeks_per_semester;
     }
 
     /**
-     * Calculate the accumulated absence-hour threshold from the course's weekly hours.
+     * Calculate the 20% absence threshold from weekly hours and weeks per semester.
      */
-    public function weeklyDropThresholdHours(Course $course): float
+    public function maximumAllowableAbsenceHours(Course $course): float
     {
-        return (float) $course->hours_per_week;
+        return round($this->totalSemesterHours($course) * self::MAXIMUM_ABSENCE_PERCENTAGE, 2);
     }
 
     /**
@@ -175,7 +216,7 @@ class AttendanceService
      */
     public function calculateAbsencePercentage(Course $course, float $absenceHours): float
     {
-        $totalSemesterHours = (float) $course->total_semester_hours;
+        $totalSemesterHours = $this->totalSemesterHours($course);
 
         return $totalSemesterHours > 0
             ? round(($absenceHours / $totalSemesterHours) * 100, 2)
@@ -188,5 +229,32 @@ class AttendanceService
     public function maximumAllowableAbsencePercentage(): float
     {
         return self::MAXIMUM_ABSENCE_PERCENTAGE * 100;
+    }
+
+    /**
+     * Return attendance records after the most recent drop for the current drop cycle.
+     *
+     * @return Collection<int, AttendanceRecord>
+     */
+    private function dropCycleAttendanceRecords(Enrollment $enrollment): Collection
+    {
+        $attendanceRecords = $enrollment->relationLoaded('attendanceRecords')
+            ? $enrollment->attendanceRecords
+            : $enrollment->attendanceRecords()->get();
+
+        $latestDrop = $enrollment->relationLoaded('latestDroppingTransaction')
+            ? $enrollment->latestDroppingTransaction
+            : ($enrollment->relationLoaded('droppingTransactions')
+                ? $enrollment->droppingTransactions->sortByDesc('drop_id')->first()
+                : $enrollment->latestDroppingTransaction()->first());
+
+        if ($latestDrop?->drop_date === null) {
+            return $attendanceRecords;
+        }
+
+        return $attendanceRecords->filter(
+            fn (AttendanceRecord $record): bool => Carbon::parse($record->session_date)
+                ->isAfter($latestDrop->drop_date)
+        );
     }
 }
