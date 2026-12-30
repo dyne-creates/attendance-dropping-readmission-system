@@ -22,7 +22,7 @@ class FacultyCourseImportTest extends TestCase
         $workbookPath = $this->createClassListWorkbook([
             ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
             ['20255023', 'GUZMAN, RHUZL LEM-EW', 'BSIT-SD', 'First Year', '20255023@s.ubaguio.edu'],
-        ]);
+        ], hoursPerWeek: null, weeksThisSemesterLabel: true);
 
         try {
             $response = $this->actingAs($facultyUser)
@@ -160,16 +160,15 @@ class FacultyCourseImportTest extends TestCase
         }
     }
 
-    public function test_import_rejects_a_weekly_hours_total_that_conflicts_with_the_schedule(): void
+    public function test_import_uses_schedule_hours_when_header_hours_disagree(): void
     {
         $facultyUser = $this->createFaculty();
         $workbookPath = $this->createClassListWorkbook([
             ['20226648', 'BABAN, ELY HENDRICK MAGUIDE', 'BSIT-SD', 'First Year', '20226648@s.ubaguio.edu'],
-        ], hoursPerWeek: 6);
+        ], hoursPerWeek: 6, weeksThisSemesterLabel: true);
 
         try {
             $this->actingAs($facultyUser)
-                ->from(route('faculty.courses.import'))
                 ->post(route('faculty.courses.import.store'), [
                     'files' => [new UploadedFile(
                         $workbookPath,
@@ -179,11 +178,12 @@ class FacultyCourseImportTest extends TestCase
                         true,
                     )],
                 ])
-                ->assertRedirect(route('faculty.courses.import'))
-                ->assertSessionHasErrors('files.0');
+                ->assertRedirect(route('faculty.subjects'))
+                ->assertSessionHas('success', 'Imported AGLDEV1 with 1 student.');
 
-            $this->assertDatabaseCount('courses', 0);
-            $this->assertDatabaseCount('students', 0);
+            $course = Course::where('subject_code', 'AGLDEV1')->firstOrFail();
+            $this->assertSame(5, $course->hours_per_week);
+            $this->assertSame(18, $course->weeks_per_semester);
         } finally {
             if (file_exists($workbookPath)) {
                 unlink($workbookPath);
@@ -537,11 +537,12 @@ class FacultyCourseImportTest extends TestCase
         string $section = 'IDB1-SD',
         string $schedule = 'Schedule: M 2:00 PM-5:00 PM (F111), F 2:00 PM-4:00 PM (VC 01)',
         int $weeksPerSemester = 18,
-        int $hoursPerWeek = 5,
+        ?int $hoursPerWeek = 5,
         bool $legacyHeader = false,
         ?int $totalSemesterHours = null,
         array $femaleStudents = [],
         bool $numericStudentNumbers = false,
+        bool $weeksThisSemesterLabel = false,
     ): string {
         $path = tempnam(sys_get_temp_dir(), 'class-list-');
         $archive = new \ZipArchive;
@@ -558,6 +559,10 @@ class FacultyCourseImportTest extends TestCase
             ];
             $firstStudentRow = 7;
         } else {
+            $hoursLabel = $hoursPerWeek === null ? '' : 'Hours/Week: '.$hoursPerWeek.' (Mon: 3 hrs, Fri: 2 hrs)';
+            $weeksLabel = $weeksThisSemesterLabel
+                ? 'Weeks this semester: '.$weeksPerSemester
+                : 'Weeks/Sem: '.$weeksPerSemester.' (Total: '.($totalSemesterHours ?? ($hoursPerWeek * $weeksPerSemester)).' hrs)';
             $rows = [
                 '<row r="1">'.$this->inlineCell('B1', 'SUBJECT CLASS LIST').'</row>',
                 '<row r="2">'.$this->inlineCell('B2', 'SCHOOL OF INFORMATION TECHNOLOGY').'</row>',
@@ -565,8 +570,8 @@ class FacultyCourseImportTest extends TestCase
                 '<row r="4">'.$this->inlineCell('B4', 'Section : 2 - '.$section).'</row>',
                 '<row r="5">'.$this->inlineCell('B5', 'Subject: '.$subjectCode.' ('.$courseName.')').'</row>',
                 '<row r="6">'.$this->inlineCell('B6', $schedule).'</row>',
-                '<row r="7">'.$this->inlineCell('B7', 'Hours/Week: '.$hoursPerWeek.' (Mon: 3 hrs, Fri: 2 hrs)').'</row>',
-                '<row r="8">'.$this->inlineCell('B8', 'Weeks/Sem: '.$weeksPerSemester.' (Total: '.($totalSemesterHours ?? ($hoursPerWeek * $weeksPerSemester)).' hrs)').'</row>',
+                '<row r="7">'.$this->inlineCell('B7', $hoursLabel).'</row>',
+                '<row r="8">'.$this->inlineCell('B8', $weeksLabel).'</row>',
                 '<row r="9">'.$this->inlineCell('B9', 'Total: '.count($students).' (Male: 1 | Female: 1)').'</row>',
                 '<row r="10">'.$this->inlineCell('B10', 'MALES').$this->inlineCell('D10', 'STUDENT NAME').$this->inlineCell('G10', 'COURSE/PROGRAM').$this->inlineCell('J10', 'LEVEL').$this->inlineCell('K10', 'EMAIL ADDRESS').'</row>',
             ];

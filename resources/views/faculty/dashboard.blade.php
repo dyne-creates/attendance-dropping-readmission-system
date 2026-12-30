@@ -1229,26 +1229,6 @@
                                                                         </button>
                                                                     </form>
                                                                 </div>
-                                                                <details class="mt-2">
-                                                                    <summary class="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">
-                                                                        Drop student for a reason
-                                                                    </summary>
-                                                                    <form method="POST" action="{{ route('faculty.enrollments.drop', $row['enrollment']) }}" class="mt-2 space-y-2" data-confirm-field="drop_confirmed" x-bind:data-confirm="studentScores[{{ $enrollmentId }}].drop_count >= standardDropLimit ? `This is drop number ${standardDropLimit + 1}. The standard limit is ${standardDropLimit}; proceed only at faculty discretion?` : 'Drop this student for the stated reason?'">
-                                                                        @csrf
-                                                                        <input type="hidden" name="drop_confirmed" value="0">
-                                                                        <input type="hidden" name="referral_type" value="circumstance">
-                                                                        <label class="block font-medium text-gray-700 dark:text-gray-300">
-                                                                            Reason for dropping (required)
-                                                                            <textarea name="instructor_reason" rows="2" maxlength="1000" required class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" placeholder="Explain why this student is being dropped.">{{ old('instructor_reason') }}</textarea>
-                                                                        </label>
-                                                                        @error('instructor_reason')
-                                                                            <p class="text-xs text-rose-600">{{ $message }}</p>
-                                                                        @enderror
-                                                                        <button type="submit" class="btn btn-secondary btn-sm">
-                                                                            Drop student
-                                                                        </button>
-                                                                    </form>
-                                                                </details>
                                                                 @else
                                                                     <p class="rounded-md bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="status">
                                                                         The maximum of {{ $maximumDropCount }} drops is already recorded for this class list. No further drop can be submitted.

@@ -1653,13 +1653,11 @@ class FacultyAttendanceTest extends TestCase
     {
         $this->actingAs($this->facultyUser)
             ->get(route('faculty.dashboard', ['course_id' => $this->course->course_id]))
-            ->assertSee('Drop student for a reason')
-            ->assertSee('Reason for dropping (required)')
-            ->assertSee('Explain why this student is being dropped.')
-            ->assertSee('Drop student');
+            ->assertDontSee('Drop student for a reason');
 
         $response = $this->actingAs($this->facultyUser)
             ->post(route('faculty.enrollments.drop', $this->enrollment), [
+                'drop_confirmed' => true,
                 'referral_type' => 'circumstance',
                 'instructor_reason' => 'The student has a personal circumstance requiring OSA support.',
             ]);

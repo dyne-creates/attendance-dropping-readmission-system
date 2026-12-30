@@ -85,7 +85,7 @@ class SubjectClassListImportService
             throw new InvalidArgumentException('The schedule must total between 1 and 40 whole hours per week.');
         }
 
-        $hoursPerWeek = $this->hoursPerWeek($metadata, $scheduledHoursPerWeek);
+        $hoursPerWeek = $scheduledHoursPerWeek;
         $weeksPerSemester = $this->weeksPerSemester($metadata, $hoursPerWeek);
         $students = $this->parseStudents($worksheetRows, $studentHeaderRow);
 
@@ -199,24 +199,11 @@ class SubjectClassListImportService
         ) ?? $department;
     }
 
-    private function hoursPerWeek(string $metadata, int $scheduledHoursPerWeek): int
-    {
-        if (! preg_match('/Hours\s*\/\s*Week\s*:\s*(\d+(?:\.\d+)?)/i', $metadata, $hoursMatch)) {
-            return $scheduledHoursPerWeek;
-        }
-
-        if ((float) $hoursMatch[1] !== (float) $scheduledHoursPerWeek) {
-            throw new InvalidArgumentException('The Hours/Week total does not match the hours calculated from the schedule.');
-        }
-
-        return $scheduledHoursPerWeek;
-    }
-
     private function weeksPerSemester(string $metadata, int $hoursPerWeek): int
     {
-        $weeksLabelExists = preg_match('/Weeks\s*\/\s*Sem\s*:/i', $metadata) === 1;
+        $weeksLabelExists = preg_match('/Weeks\s*(?:\/\s*Sem|this\s+semester)\s*:/i', $metadata) === 1;
         if (! preg_match(
-            '/Weeks\s*\/\s*Sem\s*:\s*(\d+)(?:\s*\(\s*Total\s*:\s*(\d+(?:\.\d+)?)\s*hrs?\s*\))?/i',
+            '/Weeks\s*(?:\/\s*Sem|this\s+semester)\s*:\s*(\d+)(?:\s*\(\s*Total\s*:\s*(\d+(?:\.\d+)?)\s*hrs?\s*\))?/i',
             $metadata,
             $weeksMatch,
         )) {
