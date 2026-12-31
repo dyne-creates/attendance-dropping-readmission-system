@@ -365,6 +365,47 @@ Alpine.data('classListFilePicker', previewUrl => ({
     },
 }));
 
+Alpine.data('attendanceFilePicker', () => ({
+    selectedFiles: [],
+    fileSelectionError: '',
+
+    selectFiles(event) {
+        const existingKeys = new Set(this.selectedFiles.map(file => this.fileKey(file)));
+        const addedFiles = Array.from(event.target.files || [])
+            .filter(file => !existingKeys.has(this.fileKey(file)));
+
+        if (this.selectedFiles.length + addedFiles.length > 10) {
+            this.fileSelectionError = 'Select no more than 10 attendance files at a time.';
+            this.syncFileInput();
+
+            return;
+        }
+
+        this.fileSelectionError = '';
+        this.selectedFiles = [...this.selectedFiles, ...addedFiles];
+        this.syncFileInput();
+    },
+
+    syncFileInput() {
+        const transfer = new DataTransfer();
+        this.selectedFiles.forEach(file => transfer.items.add(file));
+        this.$refs.fileInput.files = transfer.files;
+    },
+
+    fileKey(file) {
+        return [file.name, file.size, file.lastModified].join(':');
+    },
+
+    removeFile(index) {
+        this.selectedFiles.splice(index, 1);
+        this.syncFileInput();
+    },
+
+    formatFileSize(size) {
+        return size < 1024 ? `${size} bytes` : `${(size / 1024).toFixed(1)} KB`;
+    },
+}));
+
 Alpine.data('appDialogs', () => ({
     dialogOpen: false,
     dialogType: 'alert',

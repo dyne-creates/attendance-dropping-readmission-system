@@ -94,6 +94,10 @@
     $prevDate = $prevDate ?? \Carbon\Carbon::parse($selectedDate)->subDay()->toDateString();
     $nextDate = $nextDate ?? \Carbon\Carbon::parse($selectedDate)->addDay()->toDateString();
     $isToday = \Carbon\Carbon::parse($selectedDate)->isToday();
+    $importHasErrors = $errors->has('file')
+        || $errors->has('files')
+        || collect(array_keys($errors->getBag('default')->getMessages()))
+            ->contains(fn (string $key): bool => str_starts_with($key, 'files.'));
 @endphp
 
 <x-app-layout>
@@ -120,7 +124,7 @@
                         </a>
                         <a href="{{ route('faculty.dashboard', ['course_id' => $selectedCourse->course_id, 'date' => $selectedDate, 'tab' => 'meeting']) }}"
                            @class(['bb-view-btn', 'bb-view-btn-active' => $isMeetingTab])>
-                            Meeting
+                            Individual
                         </a>
                     </div>
 
@@ -157,7 +161,7 @@
              dashboardUrl: @js(route('faculty.dashboard')),
              selectedMeetingKey: @js($selectedDate.'|'.($selectedSchedule?->schedule_id ?? '')),
              activeTab: @js($activeTab),
-             importHasErrors: @js($errors->has('file'))
+             importHasErrors: @js($importHasErrors)
          })">
 
         {{-- Toast Notification --}}
@@ -342,39 +346,40 @@
                                              </button>
                                         </div>
 
-                                         <div class="grid grid-cols-7 gap-y-1 text-center text-xs" role="group" :aria-label="scheduleCalendarLabel + ' calendar'">
-                                            @foreach (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as $weekday)
-                                                <span class="py-2 font-semibold text-gray-500 dark:text-gray-400" aria-hidden="true">
-                                                    {{ $weekday }}
-                                                </span>
-                                            @endforeach
+                                        <div x-show="scheduleCalendarWeekdays.length > 0"
+                                             class="grid gap-y-1 text-center text-xs"
+                                             :class="scheduleCalendarGridColumns"
+                                             role="group"
+                                             :aria-label="scheduleCalendarLabel + ' calendar'">
+                                            <template x-for="weekday in scheduleCalendarWeekdays" :key="weekday">
+                                                <span class="py-2 font-semibold text-gray-500 dark:text-gray-400"
+                                                      x-text="weekday.slice(0, 2)"></span>
+                                            </template>
 
-                                             <template x-for="day in scheduleCalendarDays" :key="day.date">
-                                                 <a x-cloak x-show="day.isScheduled"
+                                            <template x-for="day in scheduleCalendarDays" :key="day.date">
+                                                 <a x-cloak x-show="!day.isPlaceholder"
                                                     :href="day.url"
                                                     :aria-label="day.fullLabel"
                                                     :aria-current="day.isSelected ? 'date' : null"
                                                     @click.prevent="navigateAfterAttendanceUpdate(new URL($event.currentTarget.href, window.location.origin))"
                                                     :class="{
                                                         'bg-indigo-600 font-semibold text-white': day.isSelected,
-                                                        'font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950': !day.isSelected && day.isInMonth,
-                                                        'text-gray-400 hover:bg-gray-50 dark:text-gray-500 dark:hover:bg-gray-800': !day.isSelected && !day.isInMonth,
+                                                        'font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950': !day.isSelected,
                                                         'ring-1 ring-inset ring-indigo-400 dark:ring-indigo-500': day.isToday && !day.isSelected
                                                     }"
                                                     class="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
                                                     x-text="day.label">
-                                                    </a>
-                                                 <span x-cloak x-show="!day.isScheduled"
-                                                       aria-disabled="true"
-                                                       :aria-label="day.fullLabel + ' — no scheduled class'"
-                                                       :class="day.isInMonth ? 'text-gray-300 dark:text-gray-700' : 'text-gray-200 dark:text-gray-800'"
-                                                       class="mx-auto inline-flex h-9 w-9 items-center justify-center rounded-full text-sm"
-                                                       x-text="day.label">
-                                                 </span>
-                                             </template>
+                                                </a>
+                                                <span x-cloak x-show="day.isPlaceholder" aria-hidden="true"></span>
+                                            </template>
                                         </div>
-                                        <p class="mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400">
-                                            Only scheduled class days can be selected.
+                                        <p x-show="scheduleCalendarWeekdays.length === 0"
+                                           class="py-4 text-center text-xs text-gray-500 dark:text-gray-400">
+                                            No scheduled class days are set for this class.
+                                        </p>
+                                        <p x-show="scheduleCalendarWeekdays.length > 0"
+                                           class="mt-2 text-center text-[11px] text-gray-500 dark:text-gray-400">
+                                            Only scheduled class days are shown.
                                         </p>
                                     </div>
                                 </details>
@@ -1342,18 +1347,20 @@
                     </div>
 
                     <form method="POST" action="{{ route('faculty.attendance.import') }}"
-                          enctype="multipart/form-data" class="space-y-4 p-5">
+                          enctype="multipart/form-data" class="space-y-4 p-5"
+                          x-data="attendanceFilePicker()">
                         @csrf
                         <input type="hidden" name="course_id" value="{{ $selectedCourse->course_id }}">
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="attendance-import-file" class="field-label">CSV or Excel file</label>
+                                <label for="attendance-import-file" class="field-label">CSV or Excel files</label>
                                 <a href="{{ asset('attendance-import-template.xlsx') }}"
                                    class="text-xs text-indigo-600 hover:underline dark:text-indigo-400">
                                     Download sample Excel
                                 </a>
                             </div>
-                            <input id="attendance-import-file" name="file" type="file" accept=".csv,.xlsx"
+                            <input id="attendance-import-file" x-ref="fileInput" name="files[]" type="file"
+                                   accept=".csv,.xlsx" multiple @change="selectFiles($event)"
                                    required class="field mt-1">
                             @error('file')
                                 <p class="mt-2 text-sm text-rose-600" role="alert">{{ $message }}</p>
@@ -1363,6 +1370,23 @@
                                 Enter P/Present, A/Absent, L/Late, or E/Excused. Repeat a date column for multiple
                                 meetings on the same day.
                             </p>
+                            <p class="muted mt-1 text-xs">Select up to 10 files. Remove any file you do not want before uploading.</p>
+                            <p x-show="fileSelectionError" x-cloak x-text="fileSelectionError"
+                               class="mt-2 text-sm text-rose-600" role="alert"></p>
+                            <ul x-show="selectedFiles.length > 0" x-cloak
+                                class="mt-3 space-y-2" aria-live="polite">
+                                <template x-for="(file, index) in selectedFiles" :key="fileKey(file)">
+                                    <li class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+                                        <div class="min-w-0">
+                                            <p class="break-all text-sm font-medium" x-text="file.name"></p>
+                                            <p class="mt-1 text-xs muted" x-text="formatFileSize(file.size)"></p>
+                                        </div>
+                                        <button type="button" class="btn btn-ghost btn-sm shrink-0"
+                                                :aria-label="`Remove ${file.name} from selected attendance files`"
+                                                @click="removeFile(index)">Remove</button>
+                                    </li>
+                                </template>
+                            </ul>
                         </div>
                         <div class="flex justify-end gap-2">
                             <button type="button" class="btn btn-secondary"
@@ -1741,11 +1765,30 @@
                     });
                 },
 
+                get scheduleCalendarWeekdays() {
+                    return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+                        .filter(weekday => this.scheduledDays.includes(weekday));
+                },
+
+                get scheduleCalendarGridColumns() {
+                    const columnClasses = {
+                        1: 'grid-cols-1',
+                        2: 'grid-cols-2',
+                        3: 'grid-cols-3',
+                        4: 'grid-cols-4',
+                        5: 'grid-cols-5',
+                        6: 'grid-cols-6',
+                        7: 'grid-cols-7',
+                    };
+
+                    return columnClasses[this.scheduleCalendarWeekdays.length] || 'grid-cols-1';
+                },
+
                 get scheduleCalendarDays() {
                     const [year, month] = this.calendarMonth.split('-').map(Number);
                     const firstWeekday = new Date(year, month - 1, 1).getDay();
                     const daysInMonth = new Date(year, month, 0).getDate();
-                    const daysInGrid = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+                    const weeksInMonth = Math.ceil((firstWeekday + daysInMonth) / 7);
                     const gridStart = new Date(year, month - 1, 1 - firstWeekday, 12);
                     const today = new Date();
                     const todayDate = [
@@ -1761,34 +1804,44 @@
                         year: 'numeric',
                     });
 
-                    return Array.from({ length: daysInGrid }, (_, index) => {
-                        const date = new Date(
-                            gridStart.getFullYear(),
-                            gridStart.getMonth(),
-                            gridStart.getDate() + index,
-                            12,
-                        );
-                        const dateString = [
-                            date.getFullYear(),
-                            String(date.getMonth() + 1).padStart(2, '0'),
-                            String(date.getDate()).padStart(2, '0'),
-                        ].join('-');
-                        const url = new URL(this.dashboardUrl, window.location.origin);
-                        url.searchParams.set('course_id', String(config.courseId));
-                        url.searchParams.set('date', dateString);
-                        url.searchParams.set('tab', 'meeting');
+                    return Array.from({ length: weeksInMonth }, (_, weekIndex) => {
+                        return this.scheduleCalendarWeekdays.map(weekday => {
+                            const weekdayIndex = weekdays.indexOf(weekday);
+                            const date = new Date(
+                                gridStart.getFullYear(),
+                                gridStart.getMonth(),
+                                gridStart.getDate() + weekIndex * 7 + weekdayIndex,
+                                12,
+                            );
 
-                        return {
-                            date: dateString,
-                            label: date.getDate(),
-                            fullLabel: dateFormatter.format(date),
-                            isInMonth: date.getMonth() === month - 1,
-                            isScheduled: this.scheduledDays.includes(weekdays[date.getDay()]),
-                            isSelected: dateString === this.selectedDate,
-                            isToday: dateString === todayDate,
-                            url: url.toString(),
-                        };
-                    });
+                            if (date.getMonth() !== month - 1) {
+                                return {
+                                    date: `${this.calendarMonth}-empty-${weekIndex}-${weekday}`,
+                                    isPlaceholder: true,
+                                };
+                            }
+
+                            const dateString = [
+                                date.getFullYear(),
+                                String(date.getMonth() + 1).padStart(2, '0'),
+                                String(date.getDate()).padStart(2, '0'),
+                            ].join('-');
+                            const url = new URL(this.dashboardUrl, window.location.origin);
+                            url.searchParams.set('course_id', String(config.courseId));
+                            url.searchParams.set('date', dateString);
+                            url.searchParams.set('tab', 'meeting');
+
+                            return {
+                                date: dateString,
+                                label: date.getDate(),
+                                fullLabel: dateFormatter.format(date),
+                                isPlaceholder: false,
+                                isSelected: dateString === this.selectedDate,
+                                isToday: dateString === todayDate,
+                                url: url.toString(),
+                            };
+                        });
+                    }).flat();
                 },
 
                 changeScheduleCalendarMonth(monthOffset) {

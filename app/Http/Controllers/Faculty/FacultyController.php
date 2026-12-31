@@ -635,8 +635,18 @@ class FacultyController extends Controller
      */
     public function importAttendance(Request $request, AttendanceImportService $importService): RedirectResponse
     {
-        $file = $request->file('file');
-        if ($file instanceof UploadedFile && ! $file->isValid()) {
+        $uploadedFiles = $request->file('files');
+        $isBulkUpload = is_array($uploadedFiles) && $uploadedFiles !== [];
+        if (! is_array($uploadedFiles) || $uploadedFiles === []) {
+            $singleFile = $request->file('file');
+            $uploadedFiles = $singleFile instanceof UploadedFile ? [$singleFile] : [];
+        }
+
+        foreach ($uploadedFiles as $file) {
+            if (! $file instanceof UploadedFile || $file->isValid()) {
+                continue;
+            }
+
             $message = match ($file->getError()) {
                 UPLOAD_ERR_INI_SIZE => 'The file exceeds the server upload limit. Choose a smaller file or increase upload_max_filesize and restart PHP.',
                 UPLOAD_ERR_FORM_SIZE => 'The file exceeds the maximum size allowed by this form.',
@@ -647,24 +657,43 @@ class FacultyController extends Controller
                 default => 'The file could not be uploaded. Please select it again and retry.',
             };
 
+            if ($isBulkUpload) {
+                $message = $file->getClientOriginalName().': '.$message;
+            }
+
             return back()
                 ->withErrors(['file' => $message])
-                ->withInput($request->except('file'));
+                ->withInput($request->except(['file', 'files']));
         }
 
         $validated = $request->validate([
             'course_id' => ['required', 'integer', 'exists:courses,course_id'],
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'extensions:csv,xlsx', 'max:5120'],
+            'files' => ['nullable', 'array', 'min:1', 'max:10'],
+            'files.*' => ['required', 'file', 'mimes:csv,txt,xlsx', 'extensions:csv,xlsx', 'max:5120'],
+            'file' => ['required_without:files', 'file', 'mimes:csv,txt,xlsx', 'extensions:csv,xlsx', 'max:5120'],
         ]);
+
+        $isBulkUpload = isset($validated['files']);
+        $uploadedFiles = $isBulkUpload ? $validated['files'] : [$validated['file']];
 
         $faculty = $request->user()->facultyMember;
         $course = Course::with('schedules')->where('course_id', $validated['course_id'])->firstOrFail();
         abort_unless($course->faculty_id === $faculty?->faculty_id, 403, 'Unauthorized access to this course.');
         abort_if($course->is_archived, 404, 'This class list is archived.');
-        try {
-            $rows = $importService->rows($validated['file']);
-        } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['file' => $exception->getMessage()])->withInput();
+
+        $rows = [];
+        foreach ($uploadedFiles as $file) {
+            try {
+                $rows = [...$rows, ...$importService->rows($file)];
+            } catch (InvalidArgumentException $exception) {
+                $message = $isBulkUpload
+                    ? $file->getClientOriginalName().': '.$exception->getMessage()
+                    : $exception->getMessage();
+
+                return back()
+                    ->withErrors(['file' => $message])
+                    ->withInput($request->except(['file', 'files']));
+            }
         }
 
         $dates = collect($rows)->pluck('meeting_date')->unique()->values();
@@ -674,14 +703,27 @@ class FacultyController extends Controller
             } catch (ValidationException $exception) {
                 return back()
                     ->withErrors(['file' => $exception->errors()['session_date'][0]])
-                    ->withInput($request->except('file'));
+                    ->withInput($request->except(['file', 'files']));
             }
         }
 
         $scheduleIdByDate = collect();
         $scheduleIdByDateOccurrence = collect();
-        $hasDateOccurrences = collect($rows)->contains(fn (array $row): bool => $row['date_occurrence'] !== null);
         foreach ($dates as $sessionDate) {
+            $rowsForDate = collect($rows)->filter(fn (array $row): bool => $row['meeting_date'] === $sessionDate);
+            $occurrences = $rowsForDate
+                ->filter(fn (array $row): bool => $row['date_occurrence'] !== null)
+                ->pluck('date_occurrence')
+                ->unique()
+                ->sort()
+                ->values();
+
+            if ($occurrences->isNotEmpty() && $rowsForDate->contains(fn (array $row): bool => $row['date_occurrence'] === null)) {
+                return back()->withErrors([
+                    'file' => "Date {$sessionDate} mixes row-based and date-column attendance files. Use one layout for each meeting date.",
+                ])->withInput($request->except(['file', 'files']));
+            }
+
             $meetingDay = Carbon::parse($sessionDate)->format('D');
             $scheduledSlots = $course->schedules
                 ->filter(fn (CourseSchedule $schedule): bool => $schedule->day_of_week === $meetingDay)
@@ -692,14 +734,7 @@ class FacultyController extends Controller
                 ->whereDate('session_date', $sessionDate)
                 ->exists())->values();
 
-            if ($hasDateOccurrences) {
-                $occurrences = collect($rows)
-                    ->filter(fn (array $row): bool => $row['meeting_date'] === $sessionDate && $row['date_occurrence'] !== null)
-                    ->pluck('date_occurrence')
-                    ->unique()
-                    ->sort()
-                    ->values();
-
+            if ($occurrences->isNotEmpty()) {
                 foreach ($occurrences as $occurrence) {
                     $slot = $availableSlots->get($occurrence - 1);
                     if ($slot === null && $availableSlots->isNotEmpty()) {

@@ -135,6 +135,18 @@ class FacultyAttendanceTest extends TestCase
             ->assertSee('studentStatusOutline');
     }
 
+    public function test_attendance_dashboard_offers_individual_view_and_removable_bulk_import_files(): void
+    {
+        $response = $this->actingAs($this->facultyUser)
+            ->get(route('faculty.dashboard'));
+
+        $response->assertSee('Individual')
+            ->assertSee('name="files[]"', false)
+            ->assertSee('multiple', false)
+            ->assertSee('attendanceFilePicker()', false)
+            ->assertSee('Remove any file you do not want before uploading.');
+    }
+
     public function test_overall_attendance_details_dropdown_stays_sticky_beside_drops(): void
     {
         $response = $this->actingAs($this->facultyUser)
@@ -419,8 +431,10 @@ class FacultyAttendanceTest extends TestCase
             ->assertSee('Jump to date')
             ->assertSee('changeScheduleCalendarMonth(-1)', false)
             ->assertSee('changeScheduleCalendarMonth(1)', false)
+            ->assertSee('x-for="weekday in scheduleCalendarWeekdays"', false)
             ->assertSee('x-for="day in scheduleCalendarDays"', false)
-            ->assertSee('x-show="!day.isScheduled"', false)
+            ->assertDontSee('x-show="!day.isScheduled"', false)
+            ->assertSee('Only scheduled class days are shown.')
             ->assertSee('navigateAfterAttendanceUpdate(new URL($event.currentTarget.href, window.location.origin))', false)
             ->assertDontSee('name="date" value="2025-08-13"', false)
             ->assertSee(route('faculty.dashboard', [
@@ -2291,6 +2305,101 @@ class FacultyAttendanceTest extends TestCase
                 'grading_period' => null,
             ]);
         }
+    }
+
+    public function test_faculty_can_bulk_import_attendance_files(): void
+    {
+        $mondayFile = UploadedFile::fake()->createWithContent(
+            'monday-attendance.csv',
+            "student_number,2025-08-11\n{$this->student->student_number},P\n",
+        );
+        $wednesdayFile = UploadedFile::fake()->createWithContent(
+            'wednesday-attendance.csv',
+            "student_number,2025-08-13\n{$this->student->student_number},A\n",
+        );
+
+        $response = $this->actingAs($this->facultyUser)->post(route('faculty.attendance.import'), [
+            'course_id' => $this->course->course_id,
+            'files' => [$mondayFile, $wednesdayFile],
+        ]);
+
+        $response->assertRedirect(route('faculty.dashboard', [
+            'course_id' => $this->course->course_id,
+            'date' => '2025-08-13',
+            'tab' => 'meeting',
+        ]));
+        $this->assertDatabaseHas('attendance_records', [
+            'enrollment_id' => $this->enrollment->enrollment_id,
+            'session_date' => '2025-08-11 00:00:00',
+            'status' => 'present',
+        ]);
+        $this->assertDatabaseHas('attendance_records', [
+            'enrollment_id' => $this->enrollment->enrollment_id,
+            'session_date' => '2025-08-13 00:00:00',
+            'status' => 'absent',
+        ]);
+    }
+
+    public function test_bulk_attendance_import_does_not_save_valid_files_when_another_file_is_invalid(): void
+    {
+        $validFile = UploadedFile::fake()->createWithContent(
+            'valid-attendance.csv',
+            "student_number,2025-08-11\n{$this->student->student_number},P\n",
+        );
+        $invalidFile = UploadedFile::fake()->createWithContent('invalid-attendance.csv', "wrong,headers\n");
+
+        $response = $this->actingAs($this->facultyUser)
+            ->post(route('faculty.attendance.import'), [
+                'course_id' => $this->course->course_id,
+                'files' => [$validFile, $invalidFile],
+            ]);
+
+        $response->assertRedirect()->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('attendance_records', 0);
+    }
+
+    public function test_attendance_bulk_import_rejects_more_than_ten_files(): void
+    {
+        $files = [];
+        for ($fileNumber = 1; $fileNumber <= 11; $fileNumber++) {
+            $files[] = UploadedFile::fake()->createWithContent(
+                "attendance-{$fileNumber}.csv",
+                "student_number,2025-08-11\n{$this->student->student_number},P\n",
+            );
+        }
+
+        $response = $this->actingAs($this->facultyUser)
+            ->post(route('faculty.attendance.import'), [
+                'course_id' => $this->course->course_id,
+                'files' => $files,
+            ]);
+
+        $response->assertRedirect()->assertSessionHasErrors('files');
+        $this->assertDatabaseCount('attendance_records', 0);
+    }
+
+    public function test_bulk_attendance_import_rejects_mixed_layouts_for_the_same_meeting_date(): void
+    {
+        $dateColumnFile = UploadedFile::fake()->createWithContent(
+            'date-columns.csv',
+            "student_number,2025-08-11\n{$this->student->student_number},P\n",
+        );
+        $rowBasedFile = UploadedFile::fake()->createWithContent(
+            'meeting-rows.csv',
+            "meeting_date,student_number,status\n2025-08-11,{$this->student->student_number},A\n",
+        );
+
+        $response = $this->actingAs($this->facultyUser)
+            ->post(route('faculty.attendance.import'), [
+                'course_id' => $this->course->course_id,
+                'files' => [$dateColumnFile, $rowBasedFile],
+            ]);
+
+        $response->assertRedirect()
+            ->assertSessionHasErrors([
+                'file' => 'Date 2025-08-11 mixes row-based and date-column attendance files. Use one layout for each meeting date.',
+            ]);
+        $this->assertDatabaseCount('attendance_records', 0);
     }
 
     public function test_downloaded_sample_excel_imports_date_columns_and_full_word_statuses(): void
